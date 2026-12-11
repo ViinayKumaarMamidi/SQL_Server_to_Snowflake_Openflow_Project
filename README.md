@@ -46,6 +46,28 @@ The Openflow deployment runs in Snowflake's cloud and cannot reach `localhost`. 
 └── .vscode/settings.json            # Editor file associations only
 ```
 
+
+**End to End Developer Guide chapters:**
+
+1. Introduction
+2. Solution Architecture
+3. Prerequisites
+4. SQL Server Installation and Configuration
+5. Source Data Model
+6. Preparing SQL Server for Replication
+7. Snowflake Configuration
+8. Data Connectivity Proxy Agent (Docker)
+9. Runtime API Access (nipyapi and PAT)
+10. Deploying and Configuring the Connector
+11. Target Data Model in Snowflake
+12. Validation
+13. Security Model
+14. Operations and Monitoring
+15. Troubleshooting
+
+Appendices: A `sqlserver_prep.sql`, B object inventory, C teardown, D references.
+
+
 ## 1. Setup runbook: `SKILL.md`
 
 A step-by-step runbook, proven on SQL Server 2022 Express (`localhost\SQLEXPRESS`), Windows 10, Docker Desktop and the Openflow deployment `Snowflake_SQL_Server_Deployment`.
@@ -173,24 +195,6 @@ Test status from `Business_Ontology.md`:
 | `diagrams.py` | Generates the diagrams (matplotlib, pyodbc) |
 | `Adventure_Works_DWH_ER_Diagrams/` | `architecture`, `cdc_flow`, `network_flow`, `security`, and ER diagrams: `er_overview`, `er_internet_sales`, `er_reseller_sales`, `er_finance`, `er_inventory_other` |
 
-Guide chapters:
-1. Introduction
-2. Solution Architecture
-3. Prerequisites
-4. SQL Server Installation and Configuration
-5. Source Data Model
-6. Preparing SQL Server for Replication
-7. Snowflake Configuration
-8. Data Connectivity Proxy Agent (Docker)
-9. Runtime API Access (nipyapi and PAT)
-10. Deploying and Configuring the Connector
-11. Target Data Model in Snowflake
-12. Validation
-13. Security Model
-14. Operations and Monitoring
-15. Troubleshooting
-
-Appendices: A `sqlserver_prep.sql`, B object inventory, C teardown, D references.
 
 ## 7. Screenshots
 
