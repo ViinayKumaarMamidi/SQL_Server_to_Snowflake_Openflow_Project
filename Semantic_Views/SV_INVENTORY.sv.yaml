@@ -1,0 +1,318 @@
+name: SV_INVENTORY
+description: 'Daily product inventory snapshots: units in/out, balance and unit cost by product and date.'
+tables:
+- name: FACTPRODUCTINVENTORY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: FACTPRODUCTINVENTORY
+  primary_key:
+    columns:
+    - PRODUCTKEY
+    - DATEKEY
+  dimensions:
+  - name: PRODUCTKEY
+    expr: PRODUCTKEY
+    data_type: NUMBER
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: UNITSIN
+    expr: UNITSIN
+    data_type: NUMBER
+  - name: UNITSOUT
+    expr: UNITSOUT
+    data_type: NUMBER
+  - name: UNITSBALANCE
+    expr: UNITSBALANCE
+    data_type: NUMBER
+  time_dimensions:
+  - name: MOVEMENTDATE
+    expr: MOVEMENTDATE
+    data_type: DATE
+  facts:
+  - name: UNITCOST
+    expr: UNITCOST
+    data_type: NUMBER
+  metrics:
+  - name: TOTAL_UNITS_IN
+    expr: SUM(FACTPRODUCTINVENTORY.UNITSIN)
+    description: Units received
+  - name: TOTAL_UNITS_OUT
+    expr: SUM(FACTPRODUCTINVENTORY.UNITSOUT)
+    description: Units shipped
+  - name: TOTAL_UNITS_BALANCE
+    expr: SUM(FACTPRODUCTINVENTORY.UNITSBALANCE)
+    description: Sum of unit balances (use with a single date)
+  - name: INVENTORY_VALUE
+    expr: SUM(FACTPRODUCTINVENTORY.UNITSBALANCE * FACTPRODUCTINVENTORY.UNITCOST)
+    description: Balance x unit cost (use with a single date)
+- name: DIMPRODUCT
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPRODUCT
+  primary_key:
+    columns:
+    - PRODUCTKEY
+  dimensions:
+  - name: PRODUCTKEY
+    expr: PRODUCTKEY
+    data_type: NUMBER
+  - name: PRODUCTALTERNATEKEY
+    expr: PRODUCTALTERNATEKEY
+    data_type: VARCHAR
+  - name: PRODUCTSUBCATEGORYKEY
+    expr: PRODUCTSUBCATEGORYKEY
+    data_type: NUMBER
+  - name: WEIGHTUNITMEASURECODE
+    expr: WEIGHTUNITMEASURECODE
+    data_type: VARCHAR
+  - name: SIZEUNITMEASURECODE
+    expr: SIZEUNITMEASURECODE
+    data_type: VARCHAR
+  - name: ENGLISHPRODUCTNAME
+    expr: ENGLISHPRODUCTNAME
+    data_type: VARCHAR
+  - name: SPANISHPRODUCTNAME
+    expr: SPANISHPRODUCTNAME
+    data_type: VARCHAR
+  - name: FRENCHPRODUCTNAME
+    expr: FRENCHPRODUCTNAME
+    data_type: VARCHAR
+  - name: FINISHEDGOODSFLAG
+    expr: FINISHEDGOODSFLAG
+    data_type: BOOLEAN
+  - name: COLOR
+    expr: COLOR
+    data_type: VARCHAR
+  - name: SAFETYSTOCKLEVEL
+    expr: SAFETYSTOCKLEVEL
+    data_type: NUMBER
+  - name: REORDERPOINT
+    expr: REORDERPOINT
+    data_type: NUMBER
+  - name: SIZE
+    expr: SIZE
+    data_type: VARCHAR
+  - name: SIZERANGE
+    expr: SIZERANGE
+    data_type: VARCHAR
+  - name: DAYSTOMANUFACTURE
+    expr: DAYSTOMANUFACTURE
+    data_type: NUMBER
+  - name: PRODUCTLINE
+    expr: PRODUCTLINE
+    data_type: VARCHAR
+  - name: CLASS
+    expr: CLASS
+    data_type: VARCHAR
+  - name: STYLE
+    expr: STYLE
+    data_type: VARCHAR
+  - name: MODELNAME
+    expr: MODELNAME
+    data_type: VARCHAR
+  - name: ENGLISHDESCRIPTION
+    expr: ENGLISHDESCRIPTION
+    data_type: VARCHAR
+  - name: FRENCHDESCRIPTION
+    expr: FRENCHDESCRIPTION
+    data_type: VARCHAR
+  - name: CHINESEDESCRIPTION
+    expr: CHINESEDESCRIPTION
+    data_type: VARCHAR
+  - name: ARABICDESCRIPTION
+    expr: ARABICDESCRIPTION
+    data_type: VARCHAR
+  - name: HEBREWDESCRIPTION
+    expr: HEBREWDESCRIPTION
+    data_type: VARCHAR
+  - name: THAIDESCRIPTION
+    expr: THAIDESCRIPTION
+    data_type: VARCHAR
+  - name: GERMANDESCRIPTION
+    expr: GERMANDESCRIPTION
+    data_type: VARCHAR
+  - name: JAPANESEDESCRIPTION
+    expr: JAPANESEDESCRIPTION
+    data_type: VARCHAR
+  - name: TURKISHDESCRIPTION
+    expr: TURKISHDESCRIPTION
+    data_type: VARCHAR
+  - name: STATUS
+    expr: STATUS
+    data_type: VARCHAR
+  time_dimensions:
+  - name: STARTDATE
+    expr: STARTDATE
+    data_type: TIMESTAMP_NTZ
+  - name: ENDDATE
+    expr: ENDDATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: STANDARDCOST
+    expr: STANDARDCOST
+    data_type: NUMBER
+  - name: LISTPRICE
+    expr: LISTPRICE
+    data_type: NUMBER
+  - name: WEIGHT
+    expr: WEIGHT
+    data_type: FLOAT
+  - name: DEALERPRICE
+    expr: DEALERPRICE
+    data_type: NUMBER
+- name: DIMPRODUCTSUBCATEGORY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPRODUCTSUBCATEGORY
+  primary_key:
+    columns:
+    - PRODUCTSUBCATEGORYKEY
+  dimensions:
+  - name: PRODUCTSUBCATEGORYKEY
+    expr: PRODUCTSUBCATEGORYKEY
+    data_type: NUMBER
+  - name: PRODUCTSUBCATEGORYALTERNATEKEY
+    expr: PRODUCTSUBCATEGORYALTERNATEKEY
+    data_type: NUMBER
+  - name: ENGLISHPRODUCTSUBCATEGORYNAME
+    expr: ENGLISHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: SPANISHPRODUCTSUBCATEGORYNAME
+    expr: SPANISHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: FRENCHPRODUCTSUBCATEGORYNAME
+    expr: FRENCHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: PRODUCTCATEGORYKEY
+    expr: PRODUCTCATEGORYKEY
+    data_type: NUMBER
+  time_dimensions: []
+- name: DIMPRODUCTCATEGORY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPRODUCTCATEGORY
+  primary_key:
+    columns:
+    - PRODUCTCATEGORYKEY
+  dimensions:
+  - name: PRODUCTCATEGORYKEY
+    expr: PRODUCTCATEGORYKEY
+    data_type: NUMBER
+  - name: PRODUCTCATEGORYALTERNATEKEY
+    expr: PRODUCTCATEGORYALTERNATEKEY
+    data_type: NUMBER
+  - name: ENGLISHPRODUCTCATEGORYNAME
+    expr: ENGLISHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  - name: SPANISHPRODUCTCATEGORYNAME
+    expr: SPANISHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  - name: FRENCHPRODUCTCATEGORYNAME
+    expr: FRENCHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMDATE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMDATE
+  primary_key:
+    columns:
+    - DATEKEY
+  dimensions:
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: DAYNUMBEROFWEEK
+    expr: DAYNUMBEROFWEEK
+    data_type: NUMBER
+  - name: ENGLISHDAYNAMEOFWEEK
+    expr: ENGLISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: SPANISHDAYNAMEOFWEEK
+    expr: SPANISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: FRENCHDAYNAMEOFWEEK
+    expr: FRENCHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: DAYNUMBEROFMONTH
+    expr: DAYNUMBEROFMONTH
+    data_type: NUMBER
+  - name: DAYNUMBEROFYEAR
+    expr: DAYNUMBEROFYEAR
+    data_type: NUMBER
+  - name: WEEKNUMBEROFYEAR
+    expr: WEEKNUMBEROFYEAR
+    data_type: NUMBER
+  - name: ENGLISHMONTHNAME
+    expr: ENGLISHMONTHNAME
+    data_type: VARCHAR
+  - name: SPANISHMONTHNAME
+    expr: SPANISHMONTHNAME
+    data_type: VARCHAR
+  - name: FRENCHMONTHNAME
+    expr: FRENCHMONTHNAME
+    data_type: VARCHAR
+  - name: MONTHNUMBEROFYEAR
+    expr: MONTHNUMBEROFYEAR
+    data_type: NUMBER
+  - name: CALENDARQUARTER
+    expr: CALENDARQUARTER
+    data_type: NUMBER
+  - name: CALENDARYEAR
+    expr: CALENDARYEAR
+    data_type: NUMBER
+  - name: CALENDARSEMESTER
+    expr: CALENDARSEMESTER
+    data_type: NUMBER
+  - name: FISCALQUARTER
+    expr: FISCALQUARTER
+    data_type: NUMBER
+  - name: FISCALYEAR
+    expr: FISCALYEAR
+    data_type: NUMBER
+  - name: FISCALSEMESTER
+    expr: FISCALSEMESTER
+    data_type: NUMBER
+  time_dimensions:
+  - name: FULLDATEALTERNATEKEY
+    expr: FULLDATEALTERNATEKEY
+    data_type: DATE
+relationships:
+- name: FACTPRODUCTINVENTORY_TO_DIMPRODUCT_PRODUCTKEY
+  left_table: FACTPRODUCTINVENTORY
+  right_table: DIMPRODUCT
+  relationship_columns:
+  - left_column: PRODUCTKEY
+    right_column: PRODUCTKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTPRODUCTINVENTORY_TO_DIMDATE_DATEKEY
+  left_table: FACTPRODUCTINVENTORY
+  right_table: DIMDATE
+  relationship_columns:
+  - left_column: DATEKEY
+    right_column: DATEKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: DIMPRODUCT_TO_DIMPRODUCTSUBCATEGORY_PRODUCTSUBCATEGORYKEY
+  left_table: DIMPRODUCT
+  right_table: DIMPRODUCTSUBCATEGORY
+  relationship_columns:
+  - left_column: PRODUCTSUBCATEGORYKEY
+    right_column: PRODUCTSUBCATEGORYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: DIMPRODUCTSUBCATEGORY_TO_DIMPRODUCTCATEGORY_PRODUCTCATEGORYKEY
+  left_table: DIMPRODUCTSUBCATEGORY
+  right_table: DIMPRODUCTCATEGORY
+  relationship_columns:
+  - left_column: PRODUCTCATEGORYKEY
+    right_column: PRODUCTCATEGORYKEY
+  join_type: left_outer
+  relationship_type: many_to_one

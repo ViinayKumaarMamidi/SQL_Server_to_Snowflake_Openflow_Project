@@ -1,0 +1,188 @@
+name: SV_CURRENCY_RATES
+description: Daily average and end-of-day currency exchange rates against USD.
+tables:
+- name: FACTCURRENCYRATE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: FACTCURRENCYRATE
+  primary_key:
+    columns:
+    - CURRENCYKEY
+    - DATEKEY
+  dimensions:
+  - name: CURRENCYKEY
+    expr: CURRENCYKEY
+    data_type: NUMBER
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  time_dimensions:
+  - name: DATE
+    expr: DATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: AVERAGERATE
+    expr: AVERAGERATE
+    data_type: FLOAT
+  - name: ENDOFDAYRATE
+    expr: ENDOFDAYRATE
+    data_type: FLOAT
+  metrics:
+  - name: AVG_AVERAGE_RATE
+    expr: AVG(FACTCURRENCYRATE.AVERAGERATE)
+    description: Mean of daily average rates
+  - name: AVG_END_OF_DAY_RATE
+    expr: AVG(FACTCURRENCYRATE.ENDOFDAYRATE)
+    description: Mean end-of-day rate
+- name: NEWFACTCURRENCYRATE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: NEWFACTCURRENCYRATE
+  primary_key:
+    columns:
+    - NEWFACTCURRENCYRATEKEY
+  dimensions:
+  - name: CURRENCYID
+    expr: CURRENCYID
+    data_type: VARCHAR
+  - name: CURRENCYKEY
+    expr: CURRENCYKEY
+    data_type: NUMBER
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: NEWFACTCURRENCYRATEKEY
+    expr: NEWFACTCURRENCYRATEKEY
+    data_type: NUMBER
+  time_dimensions:
+  - name: CURRENCYDATE
+    expr: CURRENCYDATE
+    data_type: DATE
+  facts:
+  - name: AVERAGERATE
+    expr: AVERAGERATE
+    data_type: FLOAT
+  - name: ENDOFDAYRATE
+    expr: ENDOFDAYRATE
+    data_type: FLOAT
+- name: DIMCURRENCY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMCURRENCY
+  primary_key:
+    columns:
+    - CURRENCYKEY
+  dimensions:
+  - name: CURRENCYKEY
+    expr: CURRENCYKEY
+    data_type: NUMBER
+  - name: CURRENCYALTERNATEKEY
+    expr: CURRENCYALTERNATEKEY
+    data_type: VARCHAR
+  - name: CURRENCYNAME
+    expr: CURRENCYNAME
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMDATE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMDATE
+  primary_key:
+    columns:
+    - DATEKEY
+  dimensions:
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: DAYNUMBEROFWEEK
+    expr: DAYNUMBEROFWEEK
+    data_type: NUMBER
+  - name: ENGLISHDAYNAMEOFWEEK
+    expr: ENGLISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: SPANISHDAYNAMEOFWEEK
+    expr: SPANISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: FRENCHDAYNAMEOFWEEK
+    expr: FRENCHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: DAYNUMBEROFMONTH
+    expr: DAYNUMBEROFMONTH
+    data_type: NUMBER
+  - name: DAYNUMBEROFYEAR
+    expr: DAYNUMBEROFYEAR
+    data_type: NUMBER
+  - name: WEEKNUMBEROFYEAR
+    expr: WEEKNUMBEROFYEAR
+    data_type: NUMBER
+  - name: ENGLISHMONTHNAME
+    expr: ENGLISHMONTHNAME
+    data_type: VARCHAR
+  - name: SPANISHMONTHNAME
+    expr: SPANISHMONTHNAME
+    data_type: VARCHAR
+  - name: FRENCHMONTHNAME
+    expr: FRENCHMONTHNAME
+    data_type: VARCHAR
+  - name: MONTHNUMBEROFYEAR
+    expr: MONTHNUMBEROFYEAR
+    data_type: NUMBER
+  - name: CALENDARQUARTER
+    expr: CALENDARQUARTER
+    data_type: NUMBER
+  - name: CALENDARYEAR
+    expr: CALENDARYEAR
+    data_type: NUMBER
+  - name: CALENDARSEMESTER
+    expr: CALENDARSEMESTER
+    data_type: NUMBER
+  - name: FISCALQUARTER
+    expr: FISCALQUARTER
+    data_type: NUMBER
+  - name: FISCALYEAR
+    expr: FISCALYEAR
+    data_type: NUMBER
+  - name: FISCALSEMESTER
+    expr: FISCALSEMESTER
+    data_type: NUMBER
+  time_dimensions:
+  - name: FULLDATEALTERNATEKEY
+    expr: FULLDATEALTERNATEKEY
+    data_type: DATE
+relationships:
+- name: FACTCURRENCYRATE_TO_DIMCURRENCY_CURRENCYKEY
+  left_table: FACTCURRENCYRATE
+  right_table: DIMCURRENCY
+  relationship_columns:
+  - left_column: CURRENCYKEY
+    right_column: CURRENCYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTCURRENCYRATE_TO_DIMDATE_DATEKEY
+  left_table: FACTCURRENCYRATE
+  right_table: DIMDATE
+  relationship_columns:
+  - left_column: DATEKEY
+    right_column: DATEKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: NEWFACTCURRENCYRATE_TO_DIMCURRENCY_CURRENCYKEY
+  left_table: NEWFACTCURRENCYRATE
+  right_table: DIMCURRENCY
+  relationship_columns:
+  - left_column: CURRENCYKEY
+    right_column: CURRENCYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: NEWFACTCURRENCYRATE_TO_DIMDATE_DATEKEY
+  left_table: NEWFACTCURRENCYRATE
+  right_table: DIMDATE
+  relationship_columns:
+  - left_column: DATEKEY
+    right_column: DATEKEY
+  join_type: left_outer
+  relationship_type: many_to_one
