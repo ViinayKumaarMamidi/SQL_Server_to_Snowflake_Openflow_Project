@@ -1,0 +1,828 @@
+name: SV_RESELLER_SALES
+description: Reseller (channel) sales and sales-rep quotas by reseller, employee, product, territory and date.
+tables:
+- name: FACTRESELLERSALES
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: FACTRESELLERSALES
+  primary_key:
+    columns:
+    - SALESORDERNUMBER
+    - SALESORDERLINENUMBER
+  dimensions:
+  - name: PRODUCTKEY
+    expr: PRODUCTKEY
+    data_type: NUMBER
+  - name: ORDERDATEKEY
+    expr: ORDERDATEKEY
+    data_type: NUMBER
+  - name: DUEDATEKEY
+    expr: DUEDATEKEY
+    data_type: NUMBER
+  - name: SHIPDATEKEY
+    expr: SHIPDATEKEY
+    data_type: NUMBER
+  - name: RESELLERKEY
+    expr: RESELLERKEY
+    data_type: NUMBER
+  - name: EMPLOYEEKEY
+    expr: EMPLOYEEKEY
+    data_type: NUMBER
+  - name: PROMOTIONKEY
+    expr: PROMOTIONKEY
+    data_type: NUMBER
+  - name: CURRENCYKEY
+    expr: CURRENCYKEY
+    data_type: NUMBER
+  - name: SALESTERRITORYKEY
+    expr: SALESTERRITORYKEY
+    data_type: NUMBER
+  - name: SALESORDERNUMBER
+    expr: SALESORDERNUMBER
+    data_type: VARCHAR
+  - name: SALESORDERLINENUMBER
+    expr: SALESORDERLINENUMBER
+    data_type: NUMBER
+  - name: REVISIONNUMBER
+    expr: REVISIONNUMBER
+    data_type: NUMBER
+  - name: ORDERQUANTITY
+    expr: ORDERQUANTITY
+    data_type: NUMBER
+  - name: CARRIERTRACKINGNUMBER
+    expr: CARRIERTRACKINGNUMBER
+    data_type: VARCHAR
+  - name: CUSTOMERPONUMBER
+    expr: CUSTOMERPONUMBER
+    data_type: VARCHAR
+  time_dimensions:
+  - name: ORDERDATE
+    expr: ORDERDATE
+    data_type: TIMESTAMP_NTZ
+  - name: DUEDATE
+    expr: DUEDATE
+    data_type: TIMESTAMP_NTZ
+  - name: SHIPDATE
+    expr: SHIPDATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: UNITPRICE
+    expr: UNITPRICE
+    data_type: NUMBER
+  - name: EXTENDEDAMOUNT
+    expr: EXTENDEDAMOUNT
+    data_type: NUMBER
+  - name: UNITPRICEDISCOUNTPCT
+    expr: UNITPRICEDISCOUNTPCT
+    data_type: FLOAT
+  - name: DISCOUNTAMOUNT
+    expr: DISCOUNTAMOUNT
+    data_type: FLOAT
+  - name: PRODUCTSTANDARDCOST
+    expr: PRODUCTSTANDARDCOST
+    data_type: NUMBER
+  - name: TOTALPRODUCTCOST
+    expr: TOTALPRODUCTCOST
+    data_type: NUMBER
+  - name: SALESAMOUNT
+    expr: SALESAMOUNT
+    data_type: NUMBER
+  - name: TAXAMT
+    expr: TAXAMT
+    data_type: NUMBER
+  - name: FREIGHT
+    expr: FREIGHT
+    data_type: NUMBER
+  metrics:
+  - name: RESELLER_TOTAL_SALES
+    expr: SUM(FACTRESELLERSALES.SALESAMOUNT)
+    description: Total sales amount
+  - name: RESELLER_TOTAL_COST
+    expr: SUM(FACTRESELLERSALES.TOTALPRODUCTCOST)
+    description: Total product cost
+  - name: RESELLER_GROSS_PROFIT
+    expr: SUM(FACTRESELLERSALES.SALESAMOUNT) - SUM(FACTRESELLERSALES.TOTALPRODUCTCOST)
+    description: Sales minus product cost
+  - name: RESELLER_ORDER_COUNT
+    expr: COUNT(DISTINCT FACTRESELLERSALES.SALESORDERNUMBER)
+    description: Number of distinct sales orders
+  - name: RESELLER_UNITS_SOLD
+    expr: SUM(FACTRESELLERSALES.ORDERQUANTITY)
+    description: Total units ordered
+  - name: RESELLER_TAX
+    expr: SUM(FACTRESELLERSALES.TAXAMT)
+    description: Total tax
+  - name: RESELLER_FREIGHT
+    expr: SUM(FACTRESELLERSALES.FREIGHT)
+    description: Total freight
+  - name: RESELLER_COUNT
+    expr: COUNT(DISTINCT FACTRESELLERSALES.RESELLERKEY)
+    description: Distinct buying resellers
+- name: FACTSALESQUOTA
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: FACTSALESQUOTA
+  primary_key:
+    columns:
+    - SALESQUOTAKEY
+  dimensions:
+  - name: SALESQUOTAKEY
+    expr: SALESQUOTAKEY
+    data_type: NUMBER
+  - name: EMPLOYEEKEY
+    expr: EMPLOYEEKEY
+    data_type: NUMBER
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: CALENDARYEAR
+    expr: CALENDARYEAR
+    data_type: NUMBER
+  - name: CALENDARQUARTER
+    expr: CALENDARQUARTER
+    data_type: NUMBER
+  time_dimensions:
+  - name: DATE
+    expr: DATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: SALESAMOUNTQUOTA
+    expr: SALESAMOUNTQUOTA
+    data_type: NUMBER
+  metrics:
+  - name: TOTAL_SALES_QUOTA
+    expr: SUM(FACTSALESQUOTA.SALESAMOUNTQUOTA)
+    description: Total sales quota amount
+- name: DIMRESELLER
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMRESELLER
+  primary_key:
+    columns:
+    - RESELLERKEY
+  dimensions:
+  - name: RESELLERKEY
+    expr: RESELLERKEY
+    data_type: NUMBER
+  - name: GEOGRAPHYKEY
+    expr: GEOGRAPHYKEY
+    data_type: NUMBER
+  - name: RESELLERALTERNATEKEY
+    expr: RESELLERALTERNATEKEY
+    data_type: VARCHAR
+  - name: PHONE
+    expr: PHONE
+    data_type: VARCHAR
+  - name: BUSINESSTYPE
+    expr: BUSINESSTYPE
+    data_type: VARCHAR
+  - name: RESELLERNAME
+    expr: RESELLERNAME
+    data_type: VARCHAR
+  - name: NUMBEREMPLOYEES
+    expr: NUMBEREMPLOYEES
+    data_type: NUMBER
+  - name: ORDERFREQUENCY
+    expr: ORDERFREQUENCY
+    data_type: VARCHAR
+  - name: ORDERMONTH
+    expr: ORDERMONTH
+    data_type: NUMBER
+  - name: FIRSTORDERYEAR
+    expr: FIRSTORDERYEAR
+    data_type: NUMBER
+  - name: LASTORDERYEAR
+    expr: LASTORDERYEAR
+    data_type: NUMBER
+  - name: PRODUCTLINE
+    expr: PRODUCTLINE
+    data_type: VARCHAR
+  - name: ADDRESSLINE1
+    expr: ADDRESSLINE1
+    data_type: VARCHAR
+  - name: ADDRESSLINE2
+    expr: ADDRESSLINE2
+    data_type: VARCHAR
+  - name: BANKNAME
+    expr: BANKNAME
+    data_type: VARCHAR
+  - name: MINPAYMENTTYPE
+    expr: MINPAYMENTTYPE
+    data_type: NUMBER
+  - name: YEAROPENED
+    expr: YEAROPENED
+    data_type: NUMBER
+  time_dimensions: []
+  facts:
+  - name: ANNUALSALES
+    expr: ANNUALSALES
+    data_type: NUMBER
+  - name: MINPAYMENTAMOUNT
+    expr: MINPAYMENTAMOUNT
+    data_type: NUMBER
+  - name: ANNUALREVENUE
+    expr: ANNUALREVENUE
+    data_type: NUMBER
+- name: DIMEMPLOYEE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMEMPLOYEE
+  primary_key:
+    columns:
+    - EMPLOYEEKEY
+  dimensions:
+  - name: EMPLOYEEKEY
+    expr: EMPLOYEEKEY
+    data_type: NUMBER
+  - name: PARENTEMPLOYEEKEY
+    expr: PARENTEMPLOYEEKEY
+    data_type: NUMBER
+  - name: EMPLOYEENATIONALIDALTERNATEKEY
+    expr: EMPLOYEENATIONALIDALTERNATEKEY
+    data_type: VARCHAR
+  - name: PARENTEMPLOYEENATIONALIDALTERNATEKEY
+    expr: PARENTEMPLOYEENATIONALIDALTERNATEKEY
+    data_type: VARCHAR
+  - name: SALESTERRITORYKEY
+    expr: SALESTERRITORYKEY
+    data_type: NUMBER
+  - name: FIRSTNAME
+    expr: FIRSTNAME
+    data_type: VARCHAR
+  - name: LASTNAME
+    expr: LASTNAME
+    data_type: VARCHAR
+  - name: MIDDLENAME
+    expr: MIDDLENAME
+    data_type: VARCHAR
+  - name: NAMESTYLE
+    expr: NAMESTYLE
+    data_type: BOOLEAN
+  - name: TITLE
+    expr: TITLE
+    data_type: VARCHAR
+  - name: LOGINID
+    expr: LOGINID
+    data_type: VARCHAR
+  - name: EMAILADDRESS
+    expr: EMAILADDRESS
+    data_type: VARCHAR
+  - name: PHONE
+    expr: PHONE
+    data_type: VARCHAR
+  - name: MARITALSTATUS
+    expr: MARITALSTATUS
+    data_type: VARCHAR
+  - name: EMERGENCYCONTACTNAME
+    expr: EMERGENCYCONTACTNAME
+    data_type: VARCHAR
+  - name: EMERGENCYCONTACTPHONE
+    expr: EMERGENCYCONTACTPHONE
+    data_type: VARCHAR
+  - name: SALARIEDFLAG
+    expr: SALARIEDFLAG
+    data_type: BOOLEAN
+  - name: GENDER
+    expr: GENDER
+    data_type: VARCHAR
+  - name: PAYFREQUENCY
+    expr: PAYFREQUENCY
+    data_type: NUMBER
+  - name: VACATIONHOURS
+    expr: VACATIONHOURS
+    data_type: NUMBER
+  - name: SICKLEAVEHOURS
+    expr: SICKLEAVEHOURS
+    data_type: NUMBER
+  - name: CURRENTFLAG
+    expr: CURRENTFLAG
+    data_type: BOOLEAN
+  - name: SALESPERSONFLAG
+    expr: SALESPERSONFLAG
+    data_type: BOOLEAN
+  - name: DEPARTMENTNAME
+    expr: DEPARTMENTNAME
+    data_type: VARCHAR
+  - name: STATUS
+    expr: STATUS
+    data_type: VARCHAR
+  time_dimensions:
+  - name: HIREDATE
+    expr: HIREDATE
+    data_type: DATE
+  - name: BIRTHDATE
+    expr: BIRTHDATE
+    data_type: DATE
+  - name: STARTDATE
+    expr: STARTDATE
+    data_type: DATE
+  - name: ENDDATE
+    expr: ENDDATE
+    data_type: DATE
+  facts:
+  - name: BASERATE
+    expr: BASERATE
+    data_type: NUMBER
+- name: DIMPRODUCT
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPRODUCT
+  primary_key:
+    columns:
+    - PRODUCTKEY
+  dimensions:
+  - name: PRODUCTKEY
+    expr: PRODUCTKEY
+    data_type: NUMBER
+  - name: PRODUCTALTERNATEKEY
+    expr: PRODUCTALTERNATEKEY
+    data_type: VARCHAR
+  - name: PRODUCTSUBCATEGORYKEY
+    expr: PRODUCTSUBCATEGORYKEY
+    data_type: NUMBER
+  - name: WEIGHTUNITMEASURECODE
+    expr: WEIGHTUNITMEASURECODE
+    data_type: VARCHAR
+  - name: SIZEUNITMEASURECODE
+    expr: SIZEUNITMEASURECODE
+    data_type: VARCHAR
+  - name: ENGLISHPRODUCTNAME
+    expr: ENGLISHPRODUCTNAME
+    data_type: VARCHAR
+  - name: SPANISHPRODUCTNAME
+    expr: SPANISHPRODUCTNAME
+    data_type: VARCHAR
+  - name: FRENCHPRODUCTNAME
+    expr: FRENCHPRODUCTNAME
+    data_type: VARCHAR
+  - name: FINISHEDGOODSFLAG
+    expr: FINISHEDGOODSFLAG
+    data_type: BOOLEAN
+  - name: COLOR
+    expr: COLOR
+    data_type: VARCHAR
+  - name: SAFETYSTOCKLEVEL
+    expr: SAFETYSTOCKLEVEL
+    data_type: NUMBER
+  - name: REORDERPOINT
+    expr: REORDERPOINT
+    data_type: NUMBER
+  - name: SIZE
+    expr: SIZE
+    data_type: VARCHAR
+  - name: SIZERANGE
+    expr: SIZERANGE
+    data_type: VARCHAR
+  - name: DAYSTOMANUFACTURE
+    expr: DAYSTOMANUFACTURE
+    data_type: NUMBER
+  - name: PRODUCTLINE
+    expr: PRODUCTLINE
+    data_type: VARCHAR
+  - name: CLASS
+    expr: CLASS
+    data_type: VARCHAR
+  - name: STYLE
+    expr: STYLE
+    data_type: VARCHAR
+  - name: MODELNAME
+    expr: MODELNAME
+    data_type: VARCHAR
+  - name: ENGLISHDESCRIPTION
+    expr: ENGLISHDESCRIPTION
+    data_type: VARCHAR
+  - name: FRENCHDESCRIPTION
+    expr: FRENCHDESCRIPTION
+    data_type: VARCHAR
+  - name: CHINESEDESCRIPTION
+    expr: CHINESEDESCRIPTION
+    data_type: VARCHAR
+  - name: ARABICDESCRIPTION
+    expr: ARABICDESCRIPTION
+    data_type: VARCHAR
+  - name: HEBREWDESCRIPTION
+    expr: HEBREWDESCRIPTION
+    data_type: VARCHAR
+  - name: THAIDESCRIPTION
+    expr: THAIDESCRIPTION
+    data_type: VARCHAR
+  - name: GERMANDESCRIPTION
+    expr: GERMANDESCRIPTION
+    data_type: VARCHAR
+  - name: JAPANESEDESCRIPTION
+    expr: JAPANESEDESCRIPTION
+    data_type: VARCHAR
+  - name: TURKISHDESCRIPTION
+    expr: TURKISHDESCRIPTION
+    data_type: VARCHAR
+  - name: STATUS
+    expr: STATUS
+    data_type: VARCHAR
+  time_dimensions:
+  - name: STARTDATE
+    expr: STARTDATE
+    data_type: TIMESTAMP_NTZ
+  - name: ENDDATE
+    expr: ENDDATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: STANDARDCOST
+    expr: STANDARDCOST
+    data_type: NUMBER
+  - name: LISTPRICE
+    expr: LISTPRICE
+    data_type: NUMBER
+  - name: WEIGHT
+    expr: WEIGHT
+    data_type: FLOAT
+  - name: DEALERPRICE
+    expr: DEALERPRICE
+    data_type: NUMBER
+- name: DIMPRODUCTSUBCATEGORY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPRODUCTSUBCATEGORY
+  primary_key:
+    columns:
+    - PRODUCTSUBCATEGORYKEY
+  dimensions:
+  - name: PRODUCTSUBCATEGORYKEY
+    expr: PRODUCTSUBCATEGORYKEY
+    data_type: NUMBER
+  - name: PRODUCTSUBCATEGORYALTERNATEKEY
+    expr: PRODUCTSUBCATEGORYALTERNATEKEY
+    data_type: NUMBER
+  - name: ENGLISHPRODUCTSUBCATEGORYNAME
+    expr: ENGLISHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: SPANISHPRODUCTSUBCATEGORYNAME
+    expr: SPANISHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: FRENCHPRODUCTSUBCATEGORYNAME
+    expr: FRENCHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: PRODUCTCATEGORYKEY
+    expr: PRODUCTCATEGORYKEY
+    data_type: NUMBER
+  time_dimensions: []
+- name: DIMPRODUCTCATEGORY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPRODUCTCATEGORY
+  primary_key:
+    columns:
+    - PRODUCTCATEGORYKEY
+  dimensions:
+  - name: PRODUCTCATEGORYKEY
+    expr: PRODUCTCATEGORYKEY
+    data_type: NUMBER
+  - name: PRODUCTCATEGORYALTERNATEKEY
+    expr: PRODUCTCATEGORYALTERNATEKEY
+    data_type: NUMBER
+  - name: ENGLISHPRODUCTCATEGORYNAME
+    expr: ENGLISHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  - name: SPANISHPRODUCTCATEGORYNAME
+    expr: SPANISHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  - name: FRENCHPRODUCTCATEGORYNAME
+    expr: FRENCHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMDATE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMDATE
+  primary_key:
+    columns:
+    - DATEKEY
+  dimensions:
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: DAYNUMBEROFWEEK
+    expr: DAYNUMBEROFWEEK
+    data_type: NUMBER
+  - name: ENGLISHDAYNAMEOFWEEK
+    expr: ENGLISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: SPANISHDAYNAMEOFWEEK
+    expr: SPANISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: FRENCHDAYNAMEOFWEEK
+    expr: FRENCHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: DAYNUMBEROFMONTH
+    expr: DAYNUMBEROFMONTH
+    data_type: NUMBER
+  - name: DAYNUMBEROFYEAR
+    expr: DAYNUMBEROFYEAR
+    data_type: NUMBER
+  - name: WEEKNUMBEROFYEAR
+    expr: WEEKNUMBEROFYEAR
+    data_type: NUMBER
+  - name: ENGLISHMONTHNAME
+    expr: ENGLISHMONTHNAME
+    data_type: VARCHAR
+  - name: SPANISHMONTHNAME
+    expr: SPANISHMONTHNAME
+    data_type: VARCHAR
+  - name: FRENCHMONTHNAME
+    expr: FRENCHMONTHNAME
+    data_type: VARCHAR
+  - name: MONTHNUMBEROFYEAR
+    expr: MONTHNUMBEROFYEAR
+    data_type: NUMBER
+  - name: CALENDARQUARTER
+    expr: CALENDARQUARTER
+    data_type: NUMBER
+  - name: CALENDARYEAR
+    expr: CALENDARYEAR
+    data_type: NUMBER
+  - name: CALENDARSEMESTER
+    expr: CALENDARSEMESTER
+    data_type: NUMBER
+  - name: FISCALQUARTER
+    expr: FISCALQUARTER
+    data_type: NUMBER
+  - name: FISCALYEAR
+    expr: FISCALYEAR
+    data_type: NUMBER
+  - name: FISCALSEMESTER
+    expr: FISCALSEMESTER
+    data_type: NUMBER
+  time_dimensions:
+  - name: FULLDATEALTERNATEKEY
+    expr: FULLDATEALTERNATEKEY
+    data_type: DATE
+- name: DIMPROMOTION
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPROMOTION
+  primary_key:
+    columns:
+    - PROMOTIONKEY
+  dimensions:
+  - name: PROMOTIONKEY
+    expr: PROMOTIONKEY
+    data_type: NUMBER
+  - name: PROMOTIONALTERNATEKEY
+    expr: PROMOTIONALTERNATEKEY
+    data_type: NUMBER
+  - name: ENGLISHPROMOTIONNAME
+    expr: ENGLISHPROMOTIONNAME
+    data_type: VARCHAR
+  - name: SPANISHPROMOTIONNAME
+    expr: SPANISHPROMOTIONNAME
+    data_type: VARCHAR
+  - name: FRENCHPROMOTIONNAME
+    expr: FRENCHPROMOTIONNAME
+    data_type: VARCHAR
+  - name: ENGLISHPROMOTIONTYPE
+    expr: ENGLISHPROMOTIONTYPE
+    data_type: VARCHAR
+  - name: SPANISHPROMOTIONTYPE
+    expr: SPANISHPROMOTIONTYPE
+    data_type: VARCHAR
+  - name: FRENCHPROMOTIONTYPE
+    expr: FRENCHPROMOTIONTYPE
+    data_type: VARCHAR
+  - name: ENGLISHPROMOTIONCATEGORY
+    expr: ENGLISHPROMOTIONCATEGORY
+    data_type: VARCHAR
+  - name: SPANISHPROMOTIONCATEGORY
+    expr: SPANISHPROMOTIONCATEGORY
+    data_type: VARCHAR
+  - name: FRENCHPROMOTIONCATEGORY
+    expr: FRENCHPROMOTIONCATEGORY
+    data_type: VARCHAR
+  - name: MINQTY
+    expr: MINQTY
+    data_type: NUMBER
+  - name: MAXQTY
+    expr: MAXQTY
+    data_type: NUMBER
+  time_dimensions:
+  - name: STARTDATE
+    expr: STARTDATE
+    data_type: TIMESTAMP_NTZ
+  - name: ENDDATE
+    expr: ENDDATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: DISCOUNTPCT
+    expr: DISCOUNTPCT
+    data_type: FLOAT
+- name: DIMCURRENCY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMCURRENCY
+  primary_key:
+    columns:
+    - CURRENCYKEY
+  dimensions:
+  - name: CURRENCYKEY
+    expr: CURRENCYKEY
+    data_type: NUMBER
+  - name: CURRENCYALTERNATEKEY
+    expr: CURRENCYALTERNATEKEY
+    data_type: VARCHAR
+  - name: CURRENCYNAME
+    expr: CURRENCYNAME
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMSALESTERRITORY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMSALESTERRITORY
+  primary_key:
+    columns:
+    - SALESTERRITORYKEY
+  dimensions:
+  - name: SALESTERRITORYKEY
+    expr: SALESTERRITORYKEY
+    data_type: NUMBER
+  - name: SALESTERRITORYALTERNATEKEY
+    expr: SALESTERRITORYALTERNATEKEY
+    data_type: NUMBER
+  - name: SALESTERRITORYREGION
+    expr: SALESTERRITORYREGION
+    data_type: VARCHAR
+  - name: SALESTERRITORYCOUNTRY
+    expr: SALESTERRITORYCOUNTRY
+    data_type: VARCHAR
+  - name: SALESTERRITORYGROUP
+    expr: SALESTERRITORYGROUP
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMGEOGRAPHY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMGEOGRAPHY
+  primary_key:
+    columns:
+    - GEOGRAPHYKEY
+  dimensions:
+  - name: GEOGRAPHYKEY
+    expr: GEOGRAPHYKEY
+    data_type: NUMBER
+  - name: CITY
+    expr: CITY
+    data_type: VARCHAR
+  - name: STATEPROVINCECODE
+    expr: STATEPROVINCECODE
+    data_type: VARCHAR
+  - name: STATEPROVINCENAME
+    expr: STATEPROVINCENAME
+    data_type: VARCHAR
+  - name: COUNTRYREGIONCODE
+    expr: COUNTRYREGIONCODE
+    data_type: VARCHAR
+  - name: ENGLISHCOUNTRYREGIONNAME
+    expr: ENGLISHCOUNTRYREGIONNAME
+    data_type: VARCHAR
+  - name: SPANISHCOUNTRYREGIONNAME
+    expr: SPANISHCOUNTRYREGIONNAME
+    data_type: VARCHAR
+  - name: FRENCHCOUNTRYREGIONNAME
+    expr: FRENCHCOUNTRYREGIONNAME
+    data_type: VARCHAR
+  - name: POSTALCODE
+    expr: POSTALCODE
+    data_type: VARCHAR
+  - name: SALESTERRITORYKEY
+    expr: SALESTERRITORYKEY
+    data_type: NUMBER
+  - name: IPADDRESSLOCATOR
+    expr: IPADDRESSLOCATOR
+    data_type: VARCHAR
+  time_dimensions: []
+- name: FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION
+  primary_key:
+    columns:
+    - PRODUCTKEY
+    - CULTURENAME
+  dimensions:
+  - name: PRODUCTKEY
+    expr: PRODUCTKEY
+    data_type: NUMBER
+  - name: CULTURENAME
+    expr: CULTURENAME
+    data_type: VARCHAR
+  - name: PRODUCTDESCRIPTION
+    expr: PRODUCTDESCRIPTION
+    data_type: VARCHAR
+  time_dimensions: []
+relationships:
+- name: FACTRESELLERSALES_TO_DIMPRODUCT_PRODUCTKEY
+  left_table: FACTRESELLERSALES
+  right_table: DIMPRODUCT
+  relationship_columns:
+  - left_column: PRODUCTKEY
+    right_column: PRODUCTKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTRESELLERSALES_TO_DIMDATE_ORDERDATEKEY
+  left_table: FACTRESELLERSALES
+  right_table: DIMDATE
+  relationship_columns:
+  - left_column: ORDERDATEKEY
+    right_column: DATEKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTRESELLERSALES_TO_DIMPROMOTION_PROMOTIONKEY
+  left_table: FACTRESELLERSALES
+  right_table: DIMPROMOTION
+  relationship_columns:
+  - left_column: PROMOTIONKEY
+    right_column: PROMOTIONKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTRESELLERSALES_TO_DIMCURRENCY_CURRENCYKEY
+  left_table: FACTRESELLERSALES
+  right_table: DIMCURRENCY
+  relationship_columns:
+  - left_column: CURRENCYKEY
+    right_column: CURRENCYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTRESELLERSALES_TO_DIMSALESTERRITORY_SALESTERRITORYKEY
+  left_table: FACTRESELLERSALES
+  right_table: DIMSALESTERRITORY
+  relationship_columns:
+  - left_column: SALESTERRITORYKEY
+    right_column: SALESTERRITORYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION_TO_DIMPRODUCT_PRODUCTKEY
+  left_table: FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION
+  right_table: DIMPRODUCT
+  relationship_columns:
+  - left_column: PRODUCTKEY
+    right_column: PRODUCTKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: DIMPRODUCT_TO_DIMPRODUCTSUBCATEGORY_PRODUCTSUBCATEGORYKEY
+  left_table: DIMPRODUCT
+  right_table: DIMPRODUCTSUBCATEGORY
+  relationship_columns:
+  - left_column: PRODUCTSUBCATEGORYKEY
+    right_column: PRODUCTSUBCATEGORYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: DIMPRODUCTSUBCATEGORY_TO_DIMPRODUCTCATEGORY_PRODUCTCATEGORYKEY
+  left_table: DIMPRODUCTSUBCATEGORY
+  right_table: DIMPRODUCTCATEGORY
+  relationship_columns:
+  - left_column: PRODUCTCATEGORYKEY
+    right_column: PRODUCTCATEGORYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTRESELLERSALES_TO_DIMRESELLER_RESELLERKEY
+  left_table: FACTRESELLERSALES
+  right_table: DIMRESELLER
+  relationship_columns:
+  - left_column: RESELLERKEY
+    right_column: RESELLERKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTRESELLERSALES_TO_DIMEMPLOYEE_EMPLOYEEKEY
+  left_table: FACTRESELLERSALES
+  right_table: DIMEMPLOYEE
+  relationship_columns:
+  - left_column: EMPLOYEEKEY
+    right_column: EMPLOYEEKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: DIMRESELLER_TO_DIMGEOGRAPHY_GEOGRAPHYKEY
+  left_table: DIMRESELLER
+  right_table: DIMGEOGRAPHY
+  relationship_columns:
+  - left_column: GEOGRAPHYKEY
+    right_column: GEOGRAPHYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTSALESQUOTA_TO_DIMEMPLOYEE_EMPLOYEEKEY
+  left_table: FACTSALESQUOTA
+  right_table: DIMEMPLOYEE
+  relationship_columns:
+  - left_column: EMPLOYEEKEY
+    right_column: EMPLOYEEKEY
+  join_type: left_outer
+  relationship_type: many_to_one

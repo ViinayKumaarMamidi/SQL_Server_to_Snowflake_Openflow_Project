@@ -1,0 +1,504 @@
+name: SV_CUSTOMER_MARKETING
+description: Call-center operations, customer survey responses and prospective buyer demographics.
+tables:
+- name: FACTCALLCENTER
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: FACTCALLCENTER
+  primary_key:
+    columns:
+    - FACTCALLCENTERID
+  dimensions:
+  - name: FACTCALLCENTERID
+    expr: FACTCALLCENTERID
+    data_type: NUMBER
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: WAGETYPE
+    expr: WAGETYPE
+    data_type: VARCHAR
+  - name: SHIFT
+    expr: SHIFT
+    data_type: VARCHAR
+  - name: LEVELONEOPERATORS
+    expr: LEVELONEOPERATORS
+    data_type: NUMBER
+  - name: LEVELTWOOPERATORS
+    expr: LEVELTWOOPERATORS
+    data_type: NUMBER
+  - name: TOTALOPERATORS
+    expr: TOTALOPERATORS
+    data_type: NUMBER
+  - name: CALLS
+    expr: CALLS
+    data_type: NUMBER
+  - name: AUTOMATICRESPONSES
+    expr: AUTOMATICRESPONSES
+    data_type: NUMBER
+  - name: ORDERS
+    expr: ORDERS
+    data_type: NUMBER
+  - name: ISSUESRAISED
+    expr: ISSUESRAISED
+    data_type: NUMBER
+  - name: AVERAGETIMEPERISSUE
+    expr: AVERAGETIMEPERISSUE
+    data_type: NUMBER
+  time_dimensions:
+  - name: DATE
+    expr: DATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: SERVICEGRADE
+    expr: SERVICEGRADE
+    data_type: FLOAT
+  metrics:
+  - name: TOTAL_CALLS
+    expr: SUM(FACTCALLCENTER.CALLS)
+    description: Total calls
+  - name: TOTAL_CALL_CENTER_ORDERS
+    expr: SUM(FACTCALLCENTER.ORDERS)
+    description: Orders taken by call center
+  - name: TOTAL_ISSUES_RAISED
+    expr: SUM(FACTCALLCENTER.ISSUESRAISED)
+    description: Issues raised
+  - name: AVG_SERVICE_GRADE
+    expr: AVG(FACTCALLCENTER.SERVICEGRADE)
+    description: Average service grade
+- name: FACTSURVEYRESPONSE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: FACTSURVEYRESPONSE
+  primary_key:
+    columns:
+    - SURVEYRESPONSEKEY
+  dimensions:
+  - name: SURVEYRESPONSEKEY
+    expr: SURVEYRESPONSEKEY
+    data_type: NUMBER
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: CUSTOMERKEY
+    expr: CUSTOMERKEY
+    data_type: NUMBER
+  - name: PRODUCTCATEGORYKEY
+    expr: PRODUCTCATEGORYKEY
+    data_type: NUMBER
+  - name: ENGLISHPRODUCTCATEGORYNAME
+    expr: ENGLISHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  - name: PRODUCTSUBCATEGORYKEY
+    expr: PRODUCTSUBCATEGORYKEY
+    data_type: NUMBER
+  - name: ENGLISHPRODUCTSUBCATEGORYNAME
+    expr: ENGLISHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  time_dimensions:
+  - name: DATE
+    expr: DATE
+    data_type: TIMESTAMP_NTZ
+  metrics:
+  - name: SURVEY_RESPONSE_COUNT
+    expr: COUNT(FACTSURVEYRESPONSE.SURVEYRESPONSEKEY)
+    description: Survey responses
+- name: PROSPECTIVEBUYER
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: PROSPECTIVEBUYER
+  primary_key:
+    columns:
+    - PROSPECTIVEBUYERKEY
+  dimensions:
+  - name: PROSPECTIVEBUYERKEY
+    expr: PROSPECTIVEBUYERKEY
+    data_type: NUMBER
+  - name: PROSPECTALTERNATEKEY
+    expr: PROSPECTALTERNATEKEY
+    data_type: VARCHAR
+  - name: FIRSTNAME
+    expr: FIRSTNAME
+    data_type: VARCHAR
+  - name: MIDDLENAME
+    expr: MIDDLENAME
+    data_type: VARCHAR
+  - name: LASTNAME
+    expr: LASTNAME
+    data_type: VARCHAR
+  - name: MARITALSTATUS
+    expr: MARITALSTATUS
+    data_type: VARCHAR
+  - name: GENDER
+    expr: GENDER
+    data_type: VARCHAR
+  - name: EMAILADDRESS
+    expr: EMAILADDRESS
+    data_type: VARCHAR
+  - name: TOTALCHILDREN
+    expr: TOTALCHILDREN
+    data_type: NUMBER
+  - name: NUMBERCHILDRENATHOME
+    expr: NUMBERCHILDRENATHOME
+    data_type: NUMBER
+  - name: EDUCATION
+    expr: EDUCATION
+    data_type: VARCHAR
+  - name: OCCUPATION
+    expr: OCCUPATION
+    data_type: VARCHAR
+  - name: HOUSEOWNERFLAG
+    expr: HOUSEOWNERFLAG
+    data_type: VARCHAR
+  - name: NUMBERCARSOWNED
+    expr: NUMBERCARSOWNED
+    data_type: NUMBER
+  - name: ADDRESSLINE1
+    expr: ADDRESSLINE1
+    data_type: VARCHAR
+  - name: ADDRESSLINE2
+    expr: ADDRESSLINE2
+    data_type: VARCHAR
+  - name: CITY
+    expr: CITY
+    data_type: VARCHAR
+  - name: STATEPROVINCECODE
+    expr: STATEPROVINCECODE
+    data_type: VARCHAR
+  - name: POSTALCODE
+    expr: POSTALCODE
+    data_type: VARCHAR
+  - name: PHONE
+    expr: PHONE
+    data_type: VARCHAR
+  - name: SALUTATION
+    expr: SALUTATION
+    data_type: VARCHAR
+  - name: UNKNOWN
+    expr: UNKNOWN
+    data_type: NUMBER
+  time_dimensions:
+  - name: BIRTHDATE
+    expr: BIRTHDATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: YEARLYINCOME
+    expr: YEARLYINCOME
+    data_type: NUMBER
+  metrics:
+  - name: PROSPECT_COUNT
+    expr: COUNT(PROSPECTIVEBUYER.PROSPECTIVEBUYERKEY)
+    description: Prospective buyers
+- name: DIMCUSTOMER
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMCUSTOMER
+  primary_key:
+    columns:
+    - CUSTOMERKEY
+  dimensions:
+  - name: CUSTOMERKEY
+    expr: CUSTOMERKEY
+    data_type: NUMBER
+  - name: GEOGRAPHYKEY
+    expr: GEOGRAPHYKEY
+    data_type: NUMBER
+  - name: CUSTOMERALTERNATEKEY
+    expr: CUSTOMERALTERNATEKEY
+    data_type: VARCHAR
+  - name: TITLE
+    expr: TITLE
+    data_type: VARCHAR
+  - name: FIRSTNAME
+    expr: FIRSTNAME
+    data_type: VARCHAR
+  - name: MIDDLENAME
+    expr: MIDDLENAME
+    data_type: VARCHAR
+  - name: LASTNAME
+    expr: LASTNAME
+    data_type: VARCHAR
+  - name: NAMESTYLE
+    expr: NAMESTYLE
+    data_type: BOOLEAN
+  - name: MARITALSTATUS
+    expr: MARITALSTATUS
+    data_type: VARCHAR
+  - name: SUFFIX
+    expr: SUFFIX
+    data_type: VARCHAR
+  - name: GENDER
+    expr: GENDER
+    data_type: VARCHAR
+  - name: EMAILADDRESS
+    expr: EMAILADDRESS
+    data_type: VARCHAR
+  - name: TOTALCHILDREN
+    expr: TOTALCHILDREN
+    data_type: NUMBER
+  - name: NUMBERCHILDRENATHOME
+    expr: NUMBERCHILDRENATHOME
+    data_type: NUMBER
+  - name: ENGLISHEDUCATION
+    expr: ENGLISHEDUCATION
+    data_type: VARCHAR
+  - name: SPANISHEDUCATION
+    expr: SPANISHEDUCATION
+    data_type: VARCHAR
+  - name: FRENCHEDUCATION
+    expr: FRENCHEDUCATION
+    data_type: VARCHAR
+  - name: ENGLISHOCCUPATION
+    expr: ENGLISHOCCUPATION
+    data_type: VARCHAR
+  - name: SPANISHOCCUPATION
+    expr: SPANISHOCCUPATION
+    data_type: VARCHAR
+  - name: FRENCHOCCUPATION
+    expr: FRENCHOCCUPATION
+    data_type: VARCHAR
+  - name: HOUSEOWNERFLAG
+    expr: HOUSEOWNERFLAG
+    data_type: VARCHAR
+  - name: NUMBERCARSOWNED
+    expr: NUMBERCARSOWNED
+    data_type: NUMBER
+  - name: ADDRESSLINE1
+    expr: ADDRESSLINE1
+    data_type: VARCHAR
+  - name: ADDRESSLINE2
+    expr: ADDRESSLINE2
+    data_type: VARCHAR
+  - name: PHONE
+    expr: PHONE
+    data_type: VARCHAR
+  - name: COMMUTEDISTANCE
+    expr: COMMUTEDISTANCE
+    data_type: VARCHAR
+  time_dimensions:
+  - name: BIRTHDATE
+    expr: BIRTHDATE
+    data_type: DATE
+  - name: DATEFIRSTPURCHASE
+    expr: DATEFIRSTPURCHASE
+    data_type: DATE
+  facts:
+  - name: YEARLYINCOME
+    expr: YEARLYINCOME
+    data_type: NUMBER
+- name: DIMGEOGRAPHY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMGEOGRAPHY
+  primary_key:
+    columns:
+    - GEOGRAPHYKEY
+  dimensions:
+  - name: GEOGRAPHYKEY
+    expr: GEOGRAPHYKEY
+    data_type: NUMBER
+  - name: CITY
+    expr: CITY
+    data_type: VARCHAR
+  - name: STATEPROVINCECODE
+    expr: STATEPROVINCECODE
+    data_type: VARCHAR
+  - name: STATEPROVINCENAME
+    expr: STATEPROVINCENAME
+    data_type: VARCHAR
+  - name: COUNTRYREGIONCODE
+    expr: COUNTRYREGIONCODE
+    data_type: VARCHAR
+  - name: ENGLISHCOUNTRYREGIONNAME
+    expr: ENGLISHCOUNTRYREGIONNAME
+    data_type: VARCHAR
+  - name: SPANISHCOUNTRYREGIONNAME
+    expr: SPANISHCOUNTRYREGIONNAME
+    data_type: VARCHAR
+  - name: FRENCHCOUNTRYREGIONNAME
+    expr: FRENCHCOUNTRYREGIONNAME
+    data_type: VARCHAR
+  - name: POSTALCODE
+    expr: POSTALCODE
+    data_type: VARCHAR
+  - name: SALESTERRITORYKEY
+    expr: SALESTERRITORYKEY
+    data_type: NUMBER
+  - name: IPADDRESSLOCATOR
+    expr: IPADDRESSLOCATOR
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMDATE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMDATE
+  primary_key:
+    columns:
+    - DATEKEY
+  dimensions:
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: DAYNUMBEROFWEEK
+    expr: DAYNUMBEROFWEEK
+    data_type: NUMBER
+  - name: ENGLISHDAYNAMEOFWEEK
+    expr: ENGLISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: SPANISHDAYNAMEOFWEEK
+    expr: SPANISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: FRENCHDAYNAMEOFWEEK
+    expr: FRENCHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: DAYNUMBEROFMONTH
+    expr: DAYNUMBEROFMONTH
+    data_type: NUMBER
+  - name: DAYNUMBEROFYEAR
+    expr: DAYNUMBEROFYEAR
+    data_type: NUMBER
+  - name: WEEKNUMBEROFYEAR
+    expr: WEEKNUMBEROFYEAR
+    data_type: NUMBER
+  - name: ENGLISHMONTHNAME
+    expr: ENGLISHMONTHNAME
+    data_type: VARCHAR
+  - name: SPANISHMONTHNAME
+    expr: SPANISHMONTHNAME
+    data_type: VARCHAR
+  - name: FRENCHMONTHNAME
+    expr: FRENCHMONTHNAME
+    data_type: VARCHAR
+  - name: MONTHNUMBEROFYEAR
+    expr: MONTHNUMBEROFYEAR
+    data_type: NUMBER
+  - name: CALENDARQUARTER
+    expr: CALENDARQUARTER
+    data_type: NUMBER
+  - name: CALENDARYEAR
+    expr: CALENDARYEAR
+    data_type: NUMBER
+  - name: CALENDARSEMESTER
+    expr: CALENDARSEMESTER
+    data_type: NUMBER
+  - name: FISCALQUARTER
+    expr: FISCALQUARTER
+    data_type: NUMBER
+  - name: FISCALYEAR
+    expr: FISCALYEAR
+    data_type: NUMBER
+  - name: FISCALSEMESTER
+    expr: FISCALSEMESTER
+    data_type: NUMBER
+  time_dimensions:
+  - name: FULLDATEALTERNATEKEY
+    expr: FULLDATEALTERNATEKEY
+    data_type: DATE
+- name: DIMPRODUCTCATEGORY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPRODUCTCATEGORY
+  primary_key:
+    columns:
+    - PRODUCTCATEGORYKEY
+  dimensions:
+  - name: PRODUCTCATEGORYKEY
+    expr: PRODUCTCATEGORYKEY
+    data_type: NUMBER
+  - name: PRODUCTCATEGORYALTERNATEKEY
+    expr: PRODUCTCATEGORYALTERNATEKEY
+    data_type: NUMBER
+  - name: ENGLISHPRODUCTCATEGORYNAME
+    expr: ENGLISHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  - name: SPANISHPRODUCTCATEGORYNAME
+    expr: SPANISHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  - name: FRENCHPRODUCTCATEGORYNAME
+    expr: FRENCHPRODUCTCATEGORYNAME
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMPRODUCTSUBCATEGORY
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMPRODUCTSUBCATEGORY
+  primary_key:
+    columns:
+    - PRODUCTSUBCATEGORYKEY
+  dimensions:
+  - name: PRODUCTSUBCATEGORYKEY
+    expr: PRODUCTSUBCATEGORYKEY
+    data_type: NUMBER
+  - name: PRODUCTSUBCATEGORYALTERNATEKEY
+    expr: PRODUCTSUBCATEGORYALTERNATEKEY
+    data_type: NUMBER
+  - name: ENGLISHPRODUCTSUBCATEGORYNAME
+    expr: ENGLISHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: SPANISHPRODUCTSUBCATEGORYNAME
+    expr: SPANISHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: FRENCHPRODUCTSUBCATEGORYNAME
+    expr: FRENCHPRODUCTSUBCATEGORYNAME
+    data_type: VARCHAR
+  - name: PRODUCTCATEGORYKEY
+    expr: PRODUCTCATEGORYKEY
+    data_type: NUMBER
+  time_dimensions: []
+relationships:
+- name: FACTCALLCENTER_TO_DIMDATE_DATEKEY
+  left_table: FACTCALLCENTER
+  right_table: DIMDATE
+  relationship_columns:
+  - left_column: DATEKEY
+    right_column: DATEKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTSURVEYRESPONSE_TO_DIMDATE_DATEKEY
+  left_table: FACTSURVEYRESPONSE
+  right_table: DIMDATE
+  relationship_columns:
+  - left_column: DATEKEY
+    right_column: DATEKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTSURVEYRESPONSE_TO_DIMCUSTOMER_CUSTOMERKEY
+  left_table: FACTSURVEYRESPONSE
+  right_table: DIMCUSTOMER
+  relationship_columns:
+  - left_column: CUSTOMERKEY
+    right_column: CUSTOMERKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTSURVEYRESPONSE_TO_DIMPRODUCTCATEGORY_PRODUCTCATEGORYKEY
+  left_table: FACTSURVEYRESPONSE
+  right_table: DIMPRODUCTCATEGORY
+  relationship_columns:
+  - left_column: PRODUCTCATEGORYKEY
+    right_column: PRODUCTCATEGORYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTSURVEYRESPONSE_TO_DIMPRODUCTSUBCATEGORY_PRODUCTSUBCATEGORYKEY
+  left_table: FACTSURVEYRESPONSE
+  right_table: DIMPRODUCTSUBCATEGORY
+  relationship_columns:
+  - left_column: PRODUCTSUBCATEGORYKEY
+    right_column: PRODUCTSUBCATEGORYKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: DIMCUSTOMER_TO_DIMGEOGRAPHY_GEOGRAPHYKEY
+  left_table: DIMCUSTOMER
+  right_table: DIMGEOGRAPHY
+  relationship_columns:
+  - left_column: GEOGRAPHYKEY
+    right_column: GEOGRAPHYKEY
+  join_type: left_outer
+  relationship_type: many_to_one

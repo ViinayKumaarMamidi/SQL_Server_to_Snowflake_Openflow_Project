@@ -1,0 +1,250 @@
+name: SV_FINANCE
+description: General-ledger finance amounts by account, organization, department group, scenario (actual/budget/forecast) and date.
+tables:
+- name: FACTFINANCE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: FACTFINANCE
+  primary_key:
+    columns:
+    - FINANCEKEY
+  dimensions:
+  - name: FINANCEKEY
+    expr: FINANCEKEY
+    data_type: NUMBER
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: ORGANIZATIONKEY
+    expr: ORGANIZATIONKEY
+    data_type: NUMBER
+  - name: DEPARTMENTGROUPKEY
+    expr: DEPARTMENTGROUPKEY
+    data_type: NUMBER
+  - name: SCENARIOKEY
+    expr: SCENARIOKEY
+    data_type: NUMBER
+  - name: ACCOUNTKEY
+    expr: ACCOUNTKEY
+    data_type: NUMBER
+  time_dimensions:
+  - name: DATE
+    expr: DATE
+    data_type: TIMESTAMP_NTZ
+  facts:
+  - name: AMOUNT
+    expr: AMOUNT
+    data_type: FLOAT
+  metrics:
+  - name: TOTAL_AMOUNT
+    expr: SUM(FACTFINANCE.AMOUNT)
+    description: Total finance amount (filter by scenario/account)
+- name: DIMACCOUNT
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMACCOUNT
+  primary_key:
+    columns:
+    - ACCOUNTKEY
+  dimensions:
+  - name: ACCOUNTKEY
+    expr: ACCOUNTKEY
+    data_type: NUMBER
+  - name: PARENTACCOUNTKEY
+    expr: PARENTACCOUNTKEY
+    data_type: NUMBER
+  - name: ACCOUNTCODEALTERNATEKEY
+    expr: ACCOUNTCODEALTERNATEKEY
+    data_type: NUMBER
+  - name: PARENTACCOUNTCODEALTERNATEKEY
+    expr: PARENTACCOUNTCODEALTERNATEKEY
+    data_type: NUMBER
+  - name: ACCOUNTDESCRIPTION
+    expr: ACCOUNTDESCRIPTION
+    data_type: VARCHAR
+  - name: ACCOUNTTYPE
+    expr: ACCOUNTTYPE
+    data_type: VARCHAR
+  - name: OPERATOR
+    expr: OPERATOR
+    data_type: VARCHAR
+  - name: CUSTOMMEMBERS
+    expr: CUSTOMMEMBERS
+    data_type: VARCHAR
+  - name: VALUETYPE
+    expr: VALUETYPE
+    data_type: VARCHAR
+  - name: CUSTOMMEMBEROPTIONS
+    expr: CUSTOMMEMBEROPTIONS
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMORGANIZATION
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMORGANIZATION
+  primary_key:
+    columns:
+    - ORGANIZATIONKEY
+  dimensions:
+  - name: ORGANIZATIONKEY
+    expr: ORGANIZATIONKEY
+    data_type: NUMBER
+  - name: PARENTORGANIZATIONKEY
+    expr: PARENTORGANIZATIONKEY
+    data_type: NUMBER
+  - name: PERCENTAGEOFOWNERSHIP
+    expr: PERCENTAGEOFOWNERSHIP
+    data_type: VARCHAR
+  - name: ORGANIZATIONNAME
+    expr: ORGANIZATIONNAME
+    data_type: VARCHAR
+  - name: CURRENCYKEY
+    expr: CURRENCYKEY
+    data_type: NUMBER
+  time_dimensions: []
+- name: DIMDEPARTMENTGROUP
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMDEPARTMENTGROUP
+  primary_key:
+    columns:
+    - DEPARTMENTGROUPKEY
+  dimensions:
+  - name: DEPARTMENTGROUPKEY
+    expr: DEPARTMENTGROUPKEY
+    data_type: NUMBER
+  - name: PARENTDEPARTMENTGROUPKEY
+    expr: PARENTDEPARTMENTGROUPKEY
+    data_type: NUMBER
+  - name: DEPARTMENTGROUPNAME
+    expr: DEPARTMENTGROUPNAME
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMSCENARIO
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMSCENARIO
+  primary_key:
+    columns:
+    - SCENARIOKEY
+  dimensions:
+  - name: SCENARIOKEY
+    expr: SCENARIOKEY
+    data_type: NUMBER
+  - name: SCENARIONAME
+    expr: SCENARIONAME
+    data_type: VARCHAR
+  time_dimensions: []
+- name: DIMDATE
+  base_table:
+    database: ADVENTUREWORKSDW2022
+    schema: DBO
+    table: DIMDATE
+  primary_key:
+    columns:
+    - DATEKEY
+  dimensions:
+  - name: DATEKEY
+    expr: DATEKEY
+    data_type: NUMBER
+  - name: DAYNUMBEROFWEEK
+    expr: DAYNUMBEROFWEEK
+    data_type: NUMBER
+  - name: ENGLISHDAYNAMEOFWEEK
+    expr: ENGLISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: SPANISHDAYNAMEOFWEEK
+    expr: SPANISHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: FRENCHDAYNAMEOFWEEK
+    expr: FRENCHDAYNAMEOFWEEK
+    data_type: VARCHAR
+  - name: DAYNUMBEROFMONTH
+    expr: DAYNUMBEROFMONTH
+    data_type: NUMBER
+  - name: DAYNUMBEROFYEAR
+    expr: DAYNUMBEROFYEAR
+    data_type: NUMBER
+  - name: WEEKNUMBEROFYEAR
+    expr: WEEKNUMBEROFYEAR
+    data_type: NUMBER
+  - name: ENGLISHMONTHNAME
+    expr: ENGLISHMONTHNAME
+    data_type: VARCHAR
+  - name: SPANISHMONTHNAME
+    expr: SPANISHMONTHNAME
+    data_type: VARCHAR
+  - name: FRENCHMONTHNAME
+    expr: FRENCHMONTHNAME
+    data_type: VARCHAR
+  - name: MONTHNUMBEROFYEAR
+    expr: MONTHNUMBEROFYEAR
+    data_type: NUMBER
+  - name: CALENDARQUARTER
+    expr: CALENDARQUARTER
+    data_type: NUMBER
+  - name: CALENDARYEAR
+    expr: CALENDARYEAR
+    data_type: NUMBER
+  - name: CALENDARSEMESTER
+    expr: CALENDARSEMESTER
+    data_type: NUMBER
+  - name: FISCALQUARTER
+    expr: FISCALQUARTER
+    data_type: NUMBER
+  - name: FISCALYEAR
+    expr: FISCALYEAR
+    data_type: NUMBER
+  - name: FISCALSEMESTER
+    expr: FISCALSEMESTER
+    data_type: NUMBER
+  time_dimensions:
+  - name: FULLDATEALTERNATEKEY
+    expr: FULLDATEALTERNATEKEY
+    data_type: DATE
+relationships:
+- name: FACTFINANCE_TO_DIMACCOUNT_ACCOUNTKEY
+  left_table: FACTFINANCE
+  right_table: DIMACCOUNT
+  relationship_columns:
+  - left_column: ACCOUNTKEY
+    right_column: ACCOUNTKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTFINANCE_TO_DIMORGANIZATION_ORGANIZATIONKEY
+  left_table: FACTFINANCE
+  right_table: DIMORGANIZATION
+  relationship_columns:
+  - left_column: ORGANIZATIONKEY
+    right_column: ORGANIZATIONKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTFINANCE_TO_DIMDEPARTMENTGROUP_DEPARTMENTGROUPKEY
+  left_table: FACTFINANCE
+  right_table: DIMDEPARTMENTGROUP
+  relationship_columns:
+  - left_column: DEPARTMENTGROUPKEY
+    right_column: DEPARTMENTGROUPKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTFINANCE_TO_DIMSCENARIO_SCENARIOKEY
+  left_table: FACTFINANCE
+  right_table: DIMSCENARIO
+  relationship_columns:
+  - left_column: SCENARIOKEY
+    right_column: SCENARIOKEY
+  join_type: left_outer
+  relationship_type: many_to_one
+- name: FACTFINANCE_TO_DIMDATE_DATEKEY
+  left_table: FACTFINANCE
+  right_table: DIMDATE
+  relationship_columns:
+  - left_column: DATEKEY
+    right_column: DATEKEY
+  join_type: left_outer
+  relationship_type: many_to_one

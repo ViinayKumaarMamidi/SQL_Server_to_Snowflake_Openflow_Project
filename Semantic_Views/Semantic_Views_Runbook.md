@@ -1,0 +1,741 @@
+# Semantic Views Runbook - ADVENTUREWORKSDW2022.DBO
+
+## 1. Overview
+
+Six semantic views built over `ADVENTUREWORKSDW2022.DBO`. Excluded: all `*_JOURNAL_*` CDC tables and system tables (`ADVENTUREWORKSDWBUILDVERSION`, `DATABASELOG`, `SYSDIAGRAMS`). `_SNOWFLAKE_*` replication audit columns and photo (binary) columns were removed from all views.
+
+| Semantic view | Purpose | Tables | Relationships | Metrics |
+|---|---|---|---|---|
+| `SV_INTERNET_SALES` | Direct-to-customer online sales: revenue, cost, profit, orders, units, customers, promotions, territories and purchase reasons. | 13 | 12 | 8 |
+| `SV_RESELLER_SALES` | Channel (reseller) sales plus sales-rep quotas, by reseller, employee, product, promotion, territory and order date. | 13 | 12 | 9 |
+| `SV_FINANCE` | General-ledger amounts by account, organization, department group, scenario (Actual/Budget/Forecast) and date. | 6 | 5 | 1 |
+| `SV_INVENTORY` | Daily product inventory snapshots: units in/out, unit balance and inventory value by product hierarchy and date. | 5 | 4 | 4 |
+| `SV_CURRENCY_RATES` | Daily average and end-of-day exchange rates (vs USD) by currency and date, plus the NEWFACTCURRENCYRATE feed. | 4 | 4 | 2 |
+| `SV_CUSTOMER_MARKETING` | Call-center operations, customer survey responses and prospective-buyer demographics. | 8 | 6 | 6 |
+
+## 2. Environment & Access
+
+| Item | Value |
+|---|---|
+| Database.Schema | `ADVENTUREWORKSDW2022.DBO` |
+| Owner role | `OPENFLOW_ADMIN` |
+| Warehouse | `COMPUTE_WH` |
+| Source YAML | `sv_build/cortex_project/<VIEW>.sv.yaml` |
+
+Privileges granted for this build:
+```sql
+GRANT CREATE SEMANTIC VIEW ON SCHEMA ADVENTUREWORKSDW2022.DBO TO ROLE OPENFLOW_ADMIN;
+-- revert:
+REVOKE CREATE SEMANTIC VIEW ON SCHEMA ADVENTUREWORKSDW2022.DBO FROM ROLE OPENFLOW_ADMIN;
+```
+
+To let other roles query a view:
+```sql
+GRANT USAGE ON DATABASE ADVENTUREWORKSDW2022 TO ROLE <ROLE>;
+GRANT USAGE ON SCHEMA ADVENTUREWORKSDW2022.DBO TO ROLE <ROLE>;
+GRANT SELECT ON ALL TABLES IN SCHEMA ADVENTUREWORKSDW2022.DBO TO ROLE <ROLE>;
+GRANT SELECT, REFERENCES ON SEMANTIC VIEW ADVENTUREWORKSDW2022.DBO.<VIEW> TO ROLE <ROLE>;
+```
+
+## 3. Build, Validate & Deploy Procedure
+
+1. Generate: `cortex agent-studio sv-generate --file-path <VIEW>_proto.json --out-path <VIEW>_resp.json` (FastGen; script `sv_build/gen.py`).
+2. Post-process (`sv_build/post.py`): set primary keys, add relationships & metrics, strip `_SNOWFLAKE_*`/binary columns.
+3. Save: `cortex agent-studio sv-write --yaml-content "$(cat <VIEW>.sv.yaml)" --source-object ADVENTUREWORKSDW2022.DBO.<VIEW>`
+4. Validate: `cortex agent-studio sv-validate --file-path <VIEW>.sv.yaml --fqn ADVENTUREWORKSDW2022.DBO.<VIEW>`
+5. Deploy: `cortex agent-studio sv-deploy --file-path <VIEW>.sv.yaml --fqn ADVENTUREWORKSDW2022.DBO.<VIEW>`
+6. Verify: `SHOW SEMANTIC VIEWS IN SCHEMA ADVENTUREWORKSDW2022.DBO;` and `DESCRIBE SEMANTIC VIEW ADVENTUREWORKSDW2022.DBO.<VIEW>;` then run the tests in each section below.
+
+Redeploying after edits repeats steps 4-6. Rollback: `DROP SEMANTIC VIEW ADVENTUREWORKSDW2022.DBO.<VIEW>;` then redeploy the previous YAML.
+
+## 4. Semantic View Details
+
+### 4.1 SV_INTERNET_SALES
+
+**FQN:** `ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES`  
+**Purpose:** Direct-to-customer online sales: revenue, cost, profit, orders, units, customers, promotions, territories and purchase reasons.
+
+**Tables**
+
+| Logical table | Base table | Primary key | Dims | Time dims | Facts | Metrics |
+|---|---|---|---|---|---|---|
+| FACTINTERNETSALES | FACTINTERNETSALES | SALESORDERNUMBER, SALESORDERLINENUMBER | 14 | 3 | 9 | 8 |
+| FACTINTERNETSALESREASON | FACTINTERNETSALESREASON | SALESORDERNUMBER, SALESORDERLINENUMBER, SALESREASONKEY | 3 | 0 | 0 | 0 |
+| DIMCUSTOMER | DIMCUSTOMER | CUSTOMERKEY | 26 | 2 | 1 | 0 |
+| DIMPRODUCT | DIMPRODUCT | PRODUCTKEY | 29 | 2 | 4 | 0 |
+| DIMPRODUCTSUBCATEGORY | DIMPRODUCTSUBCATEGORY | PRODUCTSUBCATEGORYKEY | 6 | 0 | 0 | 0 |
+| DIMPRODUCTCATEGORY | DIMPRODUCTCATEGORY | PRODUCTCATEGORYKEY | 5 | 0 | 0 | 0 |
+| DIMDATE | DIMDATE | DATEKEY | 18 | 1 | 0 | 0 |
+| DIMPROMOTION | DIMPROMOTION | PROMOTIONKEY | 13 | 2 | 1 | 0 |
+| DIMCURRENCY | DIMCURRENCY | CURRENCYKEY | 3 | 0 | 0 | 0 |
+| DIMSALESTERRITORY | DIMSALESTERRITORY | SALESTERRITORYKEY | 5 | 0 | 0 | 0 |
+| DIMGEOGRAPHY | DIMGEOGRAPHY | GEOGRAPHYKEY | 11 | 0 | 0 | 0 |
+| DIMSALESREASON | DIMSALESREASON | SALESREASONKEY | 4 | 0 | 0 | 0 |
+| FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION | FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION | PRODUCTKEY, CULTURENAME | 3 | 0 | 0 | 0 |
+
+**Relationships** (all many-to-one, left outer)
+
+| Left (many) | Right (one) | Join columns |
+|---|---|---|
+| FACTINTERNETSALES | DIMPRODUCT | PRODUCTKEY = PRODUCTKEY |
+| FACTINTERNETSALES | DIMDATE | ORDERDATEKEY = DATEKEY |
+| FACTINTERNETSALES | DIMPROMOTION | PROMOTIONKEY = PROMOTIONKEY |
+| FACTINTERNETSALES | DIMCURRENCY | CURRENCYKEY = CURRENCYKEY |
+| FACTINTERNETSALES | DIMSALESTERRITORY | SALESTERRITORYKEY = SALESTERRITORYKEY |
+| FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION | DIMPRODUCT | PRODUCTKEY = PRODUCTKEY |
+| DIMPRODUCT | DIMPRODUCTSUBCATEGORY | PRODUCTSUBCATEGORYKEY = PRODUCTSUBCATEGORYKEY |
+| DIMPRODUCTSUBCATEGORY | DIMPRODUCTCATEGORY | PRODUCTCATEGORYKEY = PRODUCTCATEGORYKEY |
+| FACTINTERNETSALES | DIMCUSTOMER | CUSTOMERKEY = CUSTOMERKEY |
+| DIMCUSTOMER | DIMGEOGRAPHY | GEOGRAPHYKEY = GEOGRAPHYKEY |
+| FACTINTERNETSALESREASON | FACTINTERNETSALES | SALESORDERNUMBER = SALESORDERNUMBER, SALESORDERLINENUMBER = SALESORDERLINENUMBER |
+| FACTINTERNETSALESREASON | DIMSALESREASON | SALESREASONKEY = SALESREASONKEY |
+
+**Metrics**
+
+| Metric | Expression | Description |
+|---|---|---|
+| FACTINTERNETSALES.INTERNET_TOTAL_SALES | `SUM(FACTINTERNETSALES.SALESAMOUNT)` | Total sales amount |
+| FACTINTERNETSALES.INTERNET_TOTAL_COST | `SUM(FACTINTERNETSALES.TOTALPRODUCTCOST)` | Total product cost |
+| FACTINTERNETSALES.INTERNET_GROSS_PROFIT | `SUM(FACTINTERNETSALES.SALESAMOUNT) - SUM(FACTINTERNETSALES.TOTALPRODUCTCOST)` | Sales minus product cost |
+| FACTINTERNETSALES.INTERNET_ORDER_COUNT | `COUNT(DISTINCT FACTINTERNETSALES.SALESORDERNUMBER)` | Number of distinct sales orders |
+| FACTINTERNETSALES.INTERNET_UNITS_SOLD | `SUM(FACTINTERNETSALES.ORDERQUANTITY)` | Total units ordered |
+| FACTINTERNETSALES.INTERNET_TAX | `SUM(FACTINTERNETSALES.TAXAMT)` | Total tax |
+| FACTINTERNETSALES.INTERNET_FREIGHT | `SUM(FACTINTERNETSALES.FREIGHT)` | Total freight |
+| FACTINTERNETSALES.INTERNET_CUSTOMER_COUNT | `COUNT(DISTINCT FACTINTERNETSALES.CUSTOMERKEY)` | Distinct purchasing customers |
+
+**Design notes / caveats**
+
+- DIMDATE joins on ORDERDATEKEY only; DUEDATE/SHIPDATE are available as time dimensions on the fact.
+- DIMGEOGRAPHY is reached via DIMCUSTOMER (customer location); territory comes directly from the fact.
+- Joining FACTINTERNETSALESREASON fans out orders with multiple reasons - use ORDER_COUNT (distinct) with reason, not SUM of sales.
+
+**Tests**
+
+**T1.1 - Grand totals reconcile to base table**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES METRICS FACTINTERNETSALES.INTERNET_TOTAL_SALES, FACTINTERNETSALES.INTERNET_ORDER_COUNT);
+```
+Reconciliation query:
+```sql
+SELECT SUM(SALESAMOUNT) total_sales, COUNT(DISTINCT SALESORDERNUMBER) orders FROM ADVENTUREWORKSDW2022.DBO.FACTINTERNETSALES;
+```
+Expected (base table): `[29358677.22, 27659.0]`  Actual (semantic view): `[29358677.22, 27659.0]`
+
+Result:
+
+| INTERNET_TOTAL_SALES | INTERNET_ORDER_COUNT |
+|---|---|
+| 29358677.2207 | 27659 |
+
+**Status: PASS**
+
+**T1.2 - Sales by product category (snowflake join path)**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES DIMENSIONS DIMPRODUCTCATEGORY.ENGLISHPRODUCTCATEGORYNAME METRICS FACTINTERNETSALES.INTERNET_TOTAL_SALES, FACTINTERNETSALES.INTERNET_GROSS_PROFIT) ORDER BY 2 DESC;
+```
+Result:
+
+| ENGLISHPRODUCTCATEGORYNAME | INTERNET_TOTAL_SALES | INTERNET_GROSS_PROFIT |
+|---|---|---|
+| Bikes | 28318144.6507 | 11505796.5006 |
+| Accessories | 700759.9600 | 438674.5681 |
+| Clothing | 339772.6100 | 136412.5763 |
+
+**Status: PASS**
+
+**T1.3 - Sales by calendar year and territory country**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES DIMENSIONS DIMDATE.CALENDARYEAR, DIMSALESTERRITORY.SALESTERRITORYCOUNTRY METRICS FACTINTERNETSALES.INTERNET_TOTAL_SALES) ORDER BY 1,3 DESC LIMIT 8;
+```
+Result:
+
+| CALENDARYEAR | SALESTERRITORYCOUNTRY | INTERNET_TOTAL_SALES |
+|---|---|---|
+| 2010 | Australia | 20909.7800 |
+| 2010 | United States | 14833.8982 |
+| 2010 | Canada | 3578.2700 |
+| 2010 | France | 3399.9900 |
+| 2010 | United Kingdom | 699.0982 |
+| 2011 | Australia | 2563732.2493 |
+| 2011 | United States | 2458285.1726 |
+| 2011 | Canada | 571571.7984 |
+
+**Status: PASS**
+
+**T1.4 - Order lines by sales reason (bridge table)**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES DIMENSIONS DIMSALESREASON.SALESREASONNAME METRICS FACTINTERNETSALES.INTERNET_ORDER_COUNT) ORDER BY 2 DESC;
+```
+Result:
+
+| SALESREASONNAME | INTERNET_ORDER_COUNT |
+|---|---|
+| Price | 17473 |
+| None | 4647 |
+| On Promotion | 3515 |
+| Manufacturer | 1746 |
+| Quality | 1551 |
+| Other | 1395 |
+| Review | 1245 |
+| Television  Advertisement | 722 |
+
+**Status: PASS**
+
+### 4.2 SV_RESELLER_SALES
+
+**FQN:** `ADVENTUREWORKSDW2022.DBO.SV_RESELLER_SALES`  
+**Purpose:** Channel (reseller) sales plus sales-rep quotas, by reseller, employee, product, promotion, territory and order date.
+
+**Tables**
+
+| Logical table | Base table | Primary key | Dims | Time dims | Facts | Metrics |
+|---|---|---|---|---|---|---|
+| FACTRESELLERSALES | FACTRESELLERSALES | SALESORDERNUMBER, SALESORDERLINENUMBER | 15 | 3 | 9 | 8 |
+| FACTSALESQUOTA | FACTSALESQUOTA | SALESQUOTAKEY | 5 | 1 | 1 | 1 |
+| DIMRESELLER | DIMRESELLER | RESELLERKEY | 17 | 0 | 3 | 0 |
+| DIMEMPLOYEE | DIMEMPLOYEE | EMPLOYEEKEY | 25 | 4 | 1 | 0 |
+| DIMPRODUCT | DIMPRODUCT | PRODUCTKEY | 29 | 2 | 4 | 0 |
+| DIMPRODUCTSUBCATEGORY | DIMPRODUCTSUBCATEGORY | PRODUCTSUBCATEGORYKEY | 6 | 0 | 0 | 0 |
+| DIMPRODUCTCATEGORY | DIMPRODUCTCATEGORY | PRODUCTCATEGORYKEY | 5 | 0 | 0 | 0 |
+| DIMDATE | DIMDATE | DATEKEY | 18 | 1 | 0 | 0 |
+| DIMPROMOTION | DIMPROMOTION | PROMOTIONKEY | 13 | 2 | 1 | 0 |
+| DIMCURRENCY | DIMCURRENCY | CURRENCYKEY | 3 | 0 | 0 | 0 |
+| DIMSALESTERRITORY | DIMSALESTERRITORY | SALESTERRITORYKEY | 5 | 0 | 0 | 0 |
+| DIMGEOGRAPHY | DIMGEOGRAPHY | GEOGRAPHYKEY | 11 | 0 | 0 | 0 |
+| FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION | FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION | PRODUCTKEY, CULTURENAME | 3 | 0 | 0 | 0 |
+
+**Relationships** (all many-to-one, left outer)
+
+| Left (many) | Right (one) | Join columns |
+|---|---|---|
+| FACTRESELLERSALES | DIMPRODUCT | PRODUCTKEY = PRODUCTKEY |
+| FACTRESELLERSALES | DIMDATE | ORDERDATEKEY = DATEKEY |
+| FACTRESELLERSALES | DIMPROMOTION | PROMOTIONKEY = PROMOTIONKEY |
+| FACTRESELLERSALES | DIMCURRENCY | CURRENCYKEY = CURRENCYKEY |
+| FACTRESELLERSALES | DIMSALESTERRITORY | SALESTERRITORYKEY = SALESTERRITORYKEY |
+| FACTADDITIONALINTERNATIONALPRODUCTDESCRIPTION | DIMPRODUCT | PRODUCTKEY = PRODUCTKEY |
+| DIMPRODUCT | DIMPRODUCTSUBCATEGORY | PRODUCTSUBCATEGORYKEY = PRODUCTSUBCATEGORYKEY |
+| DIMPRODUCTSUBCATEGORY | DIMPRODUCTCATEGORY | PRODUCTCATEGORYKEY = PRODUCTCATEGORYKEY |
+| FACTRESELLERSALES | DIMRESELLER | RESELLERKEY = RESELLERKEY |
+| FACTRESELLERSALES | DIMEMPLOYEE | EMPLOYEEKEY = EMPLOYEEKEY |
+| DIMRESELLER | DIMGEOGRAPHY | GEOGRAPHYKEY = GEOGRAPHYKEY |
+| FACTSALESQUOTA | DIMEMPLOYEE | EMPLOYEEKEY = EMPLOYEEKEY |
+
+**Metrics**
+
+| Metric | Expression | Description |
+|---|---|---|
+| FACTRESELLERSALES.RESELLER_TOTAL_SALES | `SUM(FACTRESELLERSALES.SALESAMOUNT)` | Total sales amount |
+| FACTRESELLERSALES.RESELLER_TOTAL_COST | `SUM(FACTRESELLERSALES.TOTALPRODUCTCOST)` | Total product cost |
+| FACTRESELLERSALES.RESELLER_GROSS_PROFIT | `SUM(FACTRESELLERSALES.SALESAMOUNT) - SUM(FACTRESELLERSALES.TOTALPRODUCTCOST)` | Sales minus product cost |
+| FACTRESELLERSALES.RESELLER_ORDER_COUNT | `COUNT(DISTINCT FACTRESELLERSALES.SALESORDERNUMBER)` | Number of distinct sales orders |
+| FACTRESELLERSALES.RESELLER_UNITS_SOLD | `SUM(FACTRESELLERSALES.ORDERQUANTITY)` | Total units ordered |
+| FACTRESELLERSALES.RESELLER_TAX | `SUM(FACTRESELLERSALES.TAXAMT)` | Total tax |
+| FACTRESELLERSALES.RESELLER_FREIGHT | `SUM(FACTRESELLERSALES.FREIGHT)` | Total freight |
+| FACTRESELLERSALES.RESELLER_COUNT | `COUNT(DISTINCT FACTRESELLERSALES.RESELLERKEY)` | Distinct buying resellers |
+| FACTSALESQUOTA.TOTAL_SALES_QUOTA | `SUM(FACTSALESQUOTA.SALESAMOUNTQUOTA)` | Total sales quota amount |
+
+**Design notes / caveats**
+
+- DIMDATE joins on ORDERDATEKEY only.
+- FACTSALESQUOTA connects to sales only through DIMEMPLOYEE (no date join), so quota totals are all-time per employee.
+- DIMEMPLOYEE -> DIMSALESTERRITORY intentionally omitted to avoid a second path to territory.
+
+**Tests**
+
+**T2.1 - Grand totals reconcile to base table**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_RESELLER_SALES METRICS FACTRESELLERSALES.RESELLER_TOTAL_SALES, FACTRESELLERSALES.RESELLER_ORDER_COUNT);
+```
+Reconciliation query:
+```sql
+SELECT SUM(SALESAMOUNT), COUNT(DISTINCT SALESORDERNUMBER) FROM ADVENTUREWORKSDW2022.DBO.FACTRESELLERSALES;
+```
+Expected (base table): `[80450596.98, 3796.0]`  Actual (semantic view): `[80450596.98, 3796.0]`
+
+Result:
+
+| RESELLER_TOTAL_SALES | RESELLER_ORDER_COUNT |
+|---|---|
+| 80450596.9823 | 3796 |
+
+**Status: PASS**
+
+**T2.2 - Sales by reseller business type**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_RESELLER_SALES DIMENSIONS DIMRESELLER.BUSINESSTYPE METRICS FACTRESELLERSALES.RESELLER_TOTAL_SALES, FACTRESELLERSALES.RESELLER_COUNT) ORDER BY 2 DESC;
+```
+Result:
+
+| BUSINESSTYPE | RESELLER_TOTAL_SALES | RESELLER_COUNT |
+|---|---|---|
+| Warehouse | 38726913.4751 | 219 |
+| Value Added Reseller | 34967517.3275 | 216 |
+| Specialty Bike Shop | 6756166.1797 | 200 |
+
+**Status: PASS**
+
+**T2.3 - Quota vs actual by sales rep (multi-fact via DIMEMPLOYEE)**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_RESELLER_SALES DIMENSIONS DIMEMPLOYEE.LASTNAME METRICS FACTSALESQUOTA.TOTAL_SALES_QUOTA, FACTRESELLERSALES.RESELLER_TOTAL_SALES) ORDER BY 3 DESC NULLS LAST LIMIT 5;
+```
+Result:
+
+| LASTNAME | TOTAL_SALES_QUOTA | RESELLER_TOTAL_SALES |
+|---|---|---|
+| Mitchell | 11786000.0000 | 10367007.4286 |
+| Carson | 12198000.0000 | 10065803.5429 |
+| Blythe | 11162000.0000 | 9293903.0055 |
+| Pak | 10514000.0000 | 8503338.6472 |
+| Reiter | 8541000.0000 | 7171012.7514 |
+
+**Status: PASS**
+
+### 4.3 SV_FINANCE
+
+**FQN:** `ADVENTUREWORKSDW2022.DBO.SV_FINANCE`  
+**Purpose:** General-ledger amounts by account, organization, department group, scenario (Actual/Budget/Forecast) and date.
+
+**Tables**
+
+| Logical table | Base table | Primary key | Dims | Time dims | Facts | Metrics |
+|---|---|---|---|---|---|---|
+| FACTFINANCE | FACTFINANCE | FINANCEKEY | 6 | 1 | 1 | 1 |
+| DIMACCOUNT | DIMACCOUNT | ACCOUNTKEY | 10 | 0 | 0 | 0 |
+| DIMORGANIZATION | DIMORGANIZATION | ORGANIZATIONKEY | 5 | 0 | 0 | 0 |
+| DIMDEPARTMENTGROUP | DIMDEPARTMENTGROUP | DEPARTMENTGROUPKEY | 3 | 0 | 0 | 0 |
+| DIMSCENARIO | DIMSCENARIO | SCENARIOKEY | 2 | 0 | 0 | 0 |
+| DIMDATE | DIMDATE | DATEKEY | 18 | 1 | 0 | 0 |
+
+**Relationships** (all many-to-one, left outer)
+
+| Left (many) | Right (one) | Join columns |
+|---|---|---|
+| FACTFINANCE | DIMACCOUNT | ACCOUNTKEY = ACCOUNTKEY |
+| FACTFINANCE | DIMORGANIZATION | ORGANIZATIONKEY = ORGANIZATIONKEY |
+| FACTFINANCE | DIMDEPARTMENTGROUP | DEPARTMENTGROUPKEY = DEPARTMENTGROUPKEY |
+| FACTFINANCE | DIMSCENARIO | SCENARIOKEY = SCENARIOKEY |
+| FACTFINANCE | DIMDATE | DATEKEY = DATEKEY |
+
+**Metrics**
+
+| Metric | Expression | Description |
+|---|---|---|
+| FACTFINANCE.TOTAL_AMOUNT | `SUM(FACTFINANCE.AMOUNT)` | Total finance amount (filter by scenario/account) |
+
+**Design notes / caveats**
+
+- TOTAL_AMOUNT mixes scenarios and account signs - always filter on DIMSCENARIO.SCENARIONAME and an account dimension.
+- DIMORGANIZATION currency link not modeled.
+
+**Tests**
+
+**T3.1 - Grand total reconciles to base table**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_FINANCE METRICS FACTFINANCE.TOTAL_AMOUNT);
+```
+Reconciliation query:
+```sql
+SELECT SUM(AMOUNT) FROM ADVENTUREWORKSDW2022.DBO.FACTFINANCE;
+```
+Expected (base table): `[1358640412.7]`  Actual (semantic view): `[1358640412.7]`
+
+Result:
+
+| TOTAL_AMOUNT |
+|---|
+| 1358640412.7 |
+
+**Status: PASS**
+
+**T3.2 - Amount by scenario**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_FINANCE DIMENSIONS DIMSCENARIO.SCENARIONAME METRICS FACTFINANCE.TOTAL_AMOUNT) ORDER BY 1;
+```
+Result:
+
+| SCENARIONAME | TOTAL_AMOUNT |
+|---|---|
+| Actual | 1316228562.7 |
+| Budget | 42411850.0 |
+
+**Status: PASS**
+
+**T3.3 - Actual amount by account type**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_FINANCE DIMENSIONS DIMACCOUNT.ACCOUNTTYPE METRICS FACTFINANCE.TOTAL_AMOUNT WHERE DIMSCENARIO.SCENARIONAME = 'Actual') ORDER BY 2 DESC;
+```
+Result:
+
+| ACCOUNTTYPE | TOTAL_AMOUNT |
+|---|---|
+| Assets | 553505459.26 |
+| Liabilities | 553505459.26 |
+| Revenue | 108762970.02 |
+| Expenditures | 88082349.16000001 |
+| Balances | 12171002.0 |
+| Flow | 201323.0 |
+
+**Status: PASS**
+
+### 4.4 SV_INVENTORY
+
+**FQN:** `ADVENTUREWORKSDW2022.DBO.SV_INVENTORY`  
+**Purpose:** Daily product inventory snapshots: units in/out, unit balance and inventory value by product hierarchy and date.
+
+**Tables**
+
+| Logical table | Base table | Primary key | Dims | Time dims | Facts | Metrics |
+|---|---|---|---|---|---|---|
+| FACTPRODUCTINVENTORY | FACTPRODUCTINVENTORY | PRODUCTKEY, DATEKEY | 5 | 1 | 1 | 4 |
+| DIMPRODUCT | DIMPRODUCT | PRODUCTKEY | 29 | 2 | 4 | 0 |
+| DIMPRODUCTSUBCATEGORY | DIMPRODUCTSUBCATEGORY | PRODUCTSUBCATEGORYKEY | 6 | 0 | 0 | 0 |
+| DIMPRODUCTCATEGORY | DIMPRODUCTCATEGORY | PRODUCTCATEGORYKEY | 5 | 0 | 0 | 0 |
+| DIMDATE | DIMDATE | DATEKEY | 18 | 1 | 0 | 0 |
+
+**Relationships** (all many-to-one, left outer)
+
+| Left (many) | Right (one) | Join columns |
+|---|---|---|
+| FACTPRODUCTINVENTORY | DIMPRODUCT | PRODUCTKEY = PRODUCTKEY |
+| FACTPRODUCTINVENTORY | DIMDATE | DATEKEY = DATEKEY |
+| DIMPRODUCT | DIMPRODUCTSUBCATEGORY | PRODUCTSUBCATEGORYKEY = PRODUCTSUBCATEGORYKEY |
+| DIMPRODUCTSUBCATEGORY | DIMPRODUCTCATEGORY | PRODUCTCATEGORYKEY = PRODUCTCATEGORYKEY |
+
+**Metrics**
+
+| Metric | Expression | Description |
+|---|---|---|
+| FACTPRODUCTINVENTORY.TOTAL_UNITS_IN | `SUM(FACTPRODUCTINVENTORY.UNITSIN)` | Units received |
+| FACTPRODUCTINVENTORY.TOTAL_UNITS_OUT | `SUM(FACTPRODUCTINVENTORY.UNITSOUT)` | Units shipped |
+| FACTPRODUCTINVENTORY.TOTAL_UNITS_BALANCE | `SUM(FACTPRODUCTINVENTORY.UNITSBALANCE)` | Sum of unit balances (use with a single date) |
+| FACTPRODUCTINVENTORY.INVENTORY_VALUE | `SUM(FACTPRODUCTINVENTORY.UNITSBALANCE * FACTPRODUCTINVENTORY.UNITCOST)` | Balance x unit cost (use with a single date) |
+
+**Design notes / caveats**
+
+- UNITSBALANCE and INVENTORY_VALUE are semi-additive - only meaningful for a single snapshot date.
+- FACTPRODUCTINVENTORY has ~776K rows; prefer filtered queries.
+
+**Tests**
+
+**T4.1 - Grand totals reconcile to base table**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_INVENTORY METRICS FACTPRODUCTINVENTORY.TOTAL_UNITS_IN, FACTPRODUCTINVENTORY.TOTAL_UNITS_OUT);
+```
+Reconciliation query:
+```sql
+SELECT SUM(UNITSIN), SUM(UNITSOUT) FROM ADVENTUREWORKSDW2022.DBO.FACTPRODUCTINVENTORY;
+```
+Expected (base table): `[270969.0, 274776.0]`  Actual (semantic view): `[270969.0, 274776.0]`
+
+Result:
+
+| TOTAL_UNITS_IN | TOTAL_UNITS_OUT |
+|---|---|
+| 270969 | 274776 |
+
+**Status: PASS**
+
+**T4.2 - Units movement by product category**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_INVENTORY DIMENSIONS DIMPRODUCTCATEGORY.ENGLISHPRODUCTCATEGORYNAME METRICS FACTPRODUCTINVENTORY.TOTAL_UNITS_IN, FACTPRODUCTINVENTORY.TOTAL_UNITS_OUT) ORDER BY 2 DESC;
+```
+Result:
+
+| ENGLISHPRODUCTCATEGORYNAME | TOTAL_UNITS_IN | TOTAL_UNITS_OUT |
+|---|---|---|
+| Bikes | 89851 | 90220 |
+| Clothing | 73588 | 73598 |
+| Accessories | 61649 | 61931 |
+| Components | 45881 | 49027 |
+| None | 0 | 0 |
+
+**Status: PASS**
+
+**T4.3 - Inventory value on latest snapshot date**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_INVENTORY METRICS FACTPRODUCTINVENTORY.INVENTORY_VALUE, FACTPRODUCTINVENTORY.TOTAL_UNITS_BALANCE WHERE FACTPRODUCTINVENTORY.DATEKEY = (SELECT MAX(DATEKEY) FROM ADVENTUREWORKSDW2022.DBO.FACTPRODUCTINVENTORY));
+```
+Result:
+
+| INVENTORY_VALUE | TOTAL_UNITS_BALANCE |
+|---|---|
+| 23603975.5700 | 258981 |
+
+**Status: PASS**
+
+### 4.5 SV_CURRENCY_RATES
+
+**FQN:** `ADVENTUREWORKSDW2022.DBO.SV_CURRENCY_RATES`  
+**Purpose:** Daily average and end-of-day exchange rates (vs USD) by currency and date, plus the NEWFACTCURRENCYRATE feed.
+
+**Tables**
+
+| Logical table | Base table | Primary key | Dims | Time dims | Facts | Metrics |
+|---|---|---|---|---|---|---|
+| FACTCURRENCYRATE | FACTCURRENCYRATE | CURRENCYKEY, DATEKEY | 2 | 1 | 2 | 2 |
+| NEWFACTCURRENCYRATE | NEWFACTCURRENCYRATE | NEWFACTCURRENCYRATEKEY | 4 | 1 | 2 | 0 |
+| DIMCURRENCY | DIMCURRENCY | CURRENCYKEY | 3 | 0 | 0 | 0 |
+| DIMDATE | DIMDATE | DATEKEY | 18 | 1 | 0 | 0 |
+
+**Relationships** (all many-to-one, left outer)
+
+| Left (many) | Right (one) | Join columns |
+|---|---|---|
+| FACTCURRENCYRATE | DIMCURRENCY | CURRENCYKEY = CURRENCYKEY |
+| FACTCURRENCYRATE | DIMDATE | DATEKEY = DATEKEY |
+| NEWFACTCURRENCYRATE | DIMCURRENCY | CURRENCYKEY = CURRENCYKEY |
+| NEWFACTCURRENCYRATE | DIMDATE | DATEKEY = DATEKEY |
+
+**Metrics**
+
+| Metric | Expression | Description |
+|---|---|---|
+| FACTCURRENCYRATE.AVG_AVERAGE_RATE | `AVG(FACTCURRENCYRATE.AVERAGERATE)` | Mean of daily average rates |
+| FACTCURRENCYRATE.AVG_END_OF_DAY_RATE | `AVG(FACTCURRENCYRATE.ENDOFDAYRATE)` | Mean end-of-day rate |
+
+**Design notes / caveats**
+
+- Rate metrics are AVG, not SUM.
+- NEWFACTCURRENCYRATE is a small (50 row) separate feed; no metrics defined on it, query its facts directly.
+
+**Tests**
+
+**T5.1 - Row-level averages reconcile**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_CURRENCY_RATES METRICS FACTCURRENCYRATE.AVG_AVERAGE_RATE);
+```
+Reconciliation query:
+```sql
+SELECT AVG(AVERAGERATE) FROM ADVENTUREWORKSDW2022.DBO.FACTCURRENCYRATE;
+```
+Expected (base table): `[0.52]`  Actual (semantic view): `[0.52]`
+
+Result:
+
+| AVG_AVERAGE_RATE |
+|---|
+| 0.5240943298300562 |
+
+**Status: PASS**
+
+**T5.2 - Average rate by currency**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_CURRENCY_RATES DIMENSIONS DIMCURRENCY.CURRENCYNAME METRICS FACTCURRENCYRATE.AVG_AVERAGE_RATE, FACTCURRENCYRATE.AVG_END_OF_DAY_RATE) ORDER BY 1 LIMIT 8;
+```
+Result:
+
+| CURRENCYNAME | AVG_AVERAGE_RATE | AVG_END_OF_DAY_RATE |
+|---|---|---|
+| Argentine Peso | 0.7864090893066622 | 0.7864116868360732 |
+| Australian Dollar | 0.5512352209119353 | 0.5512341163272783 |
+| Bolivar | 0.0012553626624701487 | 0.001255364048911916 |
+| Brazilian Real | 0.4416291116164026 | 0.4416474033567263 |
+| Canadian Dollar | 0.6528558716429912 | 0.6528629026649385 |
+| Deutsche Mark | 0.5015468154347605 | 0.501561519050457 |
+| EURO | 0.9255033866269279 | 0.9255015430129957 |
+| French Franc | 0.14954226561653092 | 0.1495425564191268 |
+
+**Status: PASS**
+
+**T5.3 - Euro rate by calendar year**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_CURRENCY_RATES DIMENSIONS DIMDATE.CALENDARYEAR METRICS FACTCURRENCYRATE.AVG_AVERAGE_RATE WHERE DIMCURRENCY.CURRENCYNAME = 'EURO') ORDER BY 1;
+```
+Result:
+
+| CALENDARYEAR | AVG_AVERAGE_RATE |
+|---|---|
+| 2010 | 1.03510480493362 |
+| 2011 | 0.9402938513631114 |
+| 2012 | 0.8953703544377304 |
+| 2013 | 0.9305055221503061 |
+| 2014 | 0.9844116312300774 |
+
+**Status: PASS**
+
+### 4.6 SV_CUSTOMER_MARKETING
+
+**FQN:** `ADVENTUREWORKSDW2022.DBO.SV_CUSTOMER_MARKETING`  
+**Purpose:** Call-center operations, customer survey responses and prospective-buyer demographics.
+
+**Tables**
+
+| Logical table | Base table | Primary key | Dims | Time dims | Facts | Metrics |
+|---|---|---|---|---|---|---|
+| FACTCALLCENTER | FACTCALLCENTER | FACTCALLCENTERID | 12 | 1 | 1 | 4 |
+| FACTSURVEYRESPONSE | FACTSURVEYRESPONSE | SURVEYRESPONSEKEY | 7 | 1 | 0 | 1 |
+| PROSPECTIVEBUYER | PROSPECTIVEBUYER | PROSPECTIVEBUYERKEY | 22 | 1 | 1 | 1 |
+| DIMCUSTOMER | DIMCUSTOMER | CUSTOMERKEY | 26 | 2 | 1 | 0 |
+| DIMGEOGRAPHY | DIMGEOGRAPHY | GEOGRAPHYKEY | 11 | 0 | 0 | 0 |
+| DIMDATE | DIMDATE | DATEKEY | 18 | 1 | 0 | 0 |
+| DIMPRODUCTCATEGORY | DIMPRODUCTCATEGORY | PRODUCTCATEGORYKEY | 5 | 0 | 0 | 0 |
+| DIMPRODUCTSUBCATEGORY | DIMPRODUCTSUBCATEGORY | PRODUCTSUBCATEGORYKEY | 6 | 0 | 0 | 0 |
+
+**Relationships** (all many-to-one, left outer)
+
+| Left (many) | Right (one) | Join columns |
+|---|---|---|
+| FACTCALLCENTER | DIMDATE | DATEKEY = DATEKEY |
+| FACTSURVEYRESPONSE | DIMDATE | DATEKEY = DATEKEY |
+| FACTSURVEYRESPONSE | DIMCUSTOMER | CUSTOMERKEY = CUSTOMERKEY |
+| FACTSURVEYRESPONSE | DIMPRODUCTCATEGORY | PRODUCTCATEGORYKEY = PRODUCTCATEGORYKEY |
+| FACTSURVEYRESPONSE | DIMPRODUCTSUBCATEGORY | PRODUCTSUBCATEGORYKEY = PRODUCTSUBCATEGORYKEY |
+| DIMCUSTOMER | DIMGEOGRAPHY | GEOGRAPHYKEY = GEOGRAPHYKEY |
+
+**Metrics**
+
+| Metric | Expression | Description |
+|---|---|---|
+| FACTCALLCENTER.TOTAL_CALLS | `SUM(FACTCALLCENTER.CALLS)` | Total calls |
+| FACTCALLCENTER.TOTAL_CALL_CENTER_ORDERS | `SUM(FACTCALLCENTER.ORDERS)` | Orders taken by call center |
+| FACTCALLCENTER.TOTAL_ISSUES_RAISED | `SUM(FACTCALLCENTER.ISSUESRAISED)` | Issues raised |
+| FACTCALLCENTER.AVG_SERVICE_GRADE | `AVG(FACTCALLCENTER.SERVICEGRADE)` | Average service grade |
+| FACTSURVEYRESPONSE.SURVEY_RESPONSE_COUNT | `COUNT(FACTSURVEYRESPONSE.SURVEYRESPONSEKEY)` | Survey responses |
+| PROSPECTIVEBUYER.PROSPECT_COUNT | `COUNT(PROSPECTIVEBUYER.PROSPECTIVEBUYERKEY)` | Prospective buyers |
+
+**Design notes / caveats**
+
+- PROSPECTIVEBUYER has no relationships - query it alone; mixing with other tables' dimensions will fail.
+- FACTCALLCENTER and FACTSURVEYRESPONSE only share DIMDATE.
+- Survey subcategory -> category relationship omitted (fact links to both directly).
+
+**Tests**
+
+**T6.1 - Call center totals reconcile**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_CUSTOMER_MARKETING METRICS FACTCALLCENTER.TOTAL_CALLS, FACTCALLCENTER.TOTAL_ISSUES_RAISED);
+```
+Reconciliation query:
+```sql
+SELECT SUM(CALLS), SUM(ISSUESRAISED) FROM ADVENTUREWORKSDW2022.DBO.FACTCALLCENTER;
+```
+Expected (base table): `[43349.0, 162.0]`  Actual (semantic view): `[43349.0, 162.0]`
+
+Result:
+
+| TOTAL_CALLS | TOTAL_ISSUES_RAISED |
+|---|---|
+| 43349 | 162 |
+
+**Status: PASS**
+
+**T6.2 - Calls and service grade by shift**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_CUSTOMER_MARKETING DIMENSIONS FACTCALLCENTER.SHIFT METRICS FACTCALLCENTER.TOTAL_CALLS, FACTCALLCENTER.AVG_SERVICE_GRADE) ORDER BY 2 DESC;
+```
+Result:
+
+| SHIFT | TOTAL_CALLS | AVG_SERVICE_GRADE |
+|---|---|---|
+| PM2 | 15378 | 0.10066666666666667 |
+| PM1 | 12596 | 0.09866666666666667 |
+| AM | 9743 | 0.09566666666666666 |
+| midnight | 5632 | 0.1 |
+
+**Status: PASS**
+
+**T6.3 - Survey responses by customer country**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_CUSTOMER_MARKETING DIMENSIONS DIMGEOGRAPHY.ENGLISHCOUNTRYREGIONNAME METRICS FACTSURVEYRESPONSE.SURVEY_RESPONSE_COUNT) ORDER BY 2 DESC;
+```
+Result:
+
+| ENGLISHCOUNTRYREGIONNAME | SURVEY_RESPONSE_COUNT |
+|---|---|
+| Australia | 1069 |
+| Canada | 463 |
+| France | 398 |
+| United States | 356 |
+| United Kingdom | 310 |
+| Germany | 131 |
+
+**Status: PASS**
+
+**T6.4 - Prospective buyer count**
+
+```sql
+SELECT * FROM SEMANTIC_VIEW(ADVENTUREWORKSDW2022.DBO.SV_CUSTOMER_MARKETING METRICS PROSPECTIVEBUYER.PROSPECT_COUNT);
+```
+Reconciliation query:
+```sql
+SELECT COUNT(*) FROM ADVENTUREWORKSDW2022.DBO.PROSPECTIVEBUYER;
+```
+Expected (base table): `[2059.0]`  Actual (semantic view): `[2059.0]`
+
+Result:
+
+| PROSPECT_COUNT |
+|---|
+| 2059 |
+
+**Status: PASS**
+
+## 5. Test Summary
+
+| View | Test | Description | Status |
+|---|---|---|---|
+| SV_INTERNET_SALES | T1.1 | Grand totals reconcile to base table | PASS |
+| SV_INTERNET_SALES | T1.2 | Sales by product category (snowflake join path) | PASS |
+| SV_INTERNET_SALES | T1.3 | Sales by calendar year and territory country | PASS |
+| SV_INTERNET_SALES | T1.4 | Order lines by sales reason (bridge table) | PASS |
+| SV_RESELLER_SALES | T2.1 | Grand totals reconcile to base table | PASS |
+| SV_RESELLER_SALES | T2.2 | Sales by reseller business type | PASS |
+| SV_RESELLER_SALES | T2.3 | Quota vs actual by sales rep (multi-fact via DIMEMPLOYEE) | PASS |
+| SV_FINANCE | T3.1 | Grand total reconciles to base table | PASS |
+| SV_FINANCE | T3.2 | Amount by scenario | PASS |
+| SV_FINANCE | T3.3 | Actual amount by account type | PASS |
+| SV_INVENTORY | T4.1 | Grand totals reconcile to base table | PASS |
+| SV_INVENTORY | T4.2 | Units movement by product category | PASS |
+| SV_INVENTORY | T4.3 | Inventory value on latest snapshot date | PASS |
+| SV_CURRENCY_RATES | T5.1 | Row-level averages reconcile | PASS |
+| SV_CURRENCY_RATES | T5.2 | Average rate by currency | PASS |
+| SV_CURRENCY_RATES | T5.3 | Euro rate by calendar year | PASS |
+| SV_CUSTOMER_MARKETING | T6.1 | Call center totals reconcile | PASS |
+| SV_CUSTOMER_MARKETING | T6.2 | Calls and service grade by shift | PASS |
+| SV_CUSTOMER_MARKETING | T6.3 | Survey responses by customer country | PASS |
+| SV_CUSTOMER_MARKETING | T6.4 | Prospective buyer count | PASS |
+
+## 6. Operations & Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Insufficient privileges ... CREATE SEMANTIC VIEW` | Role lacks schema privilege | Grant as in section 2 |
+| `Object ... does not exist or not authorized` when querying | Missing SELECT on base tables or the view | Grant SELECT on tables + SELECT/REFERENCES on view |
+| Ambiguous join / multiple paths error after edits | Added a second path to the same table | Keep one relationship path per fact->dimension |
+| Inflated totals by sales reason | Bridge-table fan-out | Use distinct-count metrics with reason dimension |
+| Inventory balance looks too large | Semi-additive balance summed across dates | Filter to a single DATEKEY |
+| Finance total not meaningful | Scenarios mixed | Filter DIMSCENARIO.SCENARIONAME |
+| Source schema change (new/renamed columns) | Replicated tables evolved | Re-run gen.py + post.py, validate, deploy |
+
+**Inspect a deployed view:**
+```sql
+SHOW SEMANTIC VIEWS IN SCHEMA ADVENTUREWORKSDW2022.DBO;
+DESCRIBE SEMANTIC VIEW ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES;
+SELECT GET_DDL('SEMANTIC_VIEW','ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES');
+SHOW SEMANTIC METRICS IN ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES;
+```
+
+**Query via Cortex Analyst (natural language):**
+```bash
+cortex analyst query "What were internet sales by product category in 2013?" --view=ADVENTUREWORKSDW2022.DBO.SV_INTERNET_SALES
+```
